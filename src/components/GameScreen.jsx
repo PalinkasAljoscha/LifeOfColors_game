@@ -362,10 +362,14 @@ export default function GameScreen({ instance, place, training = null, pick, onP
         )}
       </div>
 
-      {/* other places: the notebook switch, right below the board */}
-      {!training && <NotebookSwitch on={notebookOn} onToggle={toggleNotebook} />}
+      {/* other places: the notebook switch, right below the board (when on: on the notebook's cover) */}
+      {!training && !notebookOn && <NotebookSwitch on={false} onToggle={toggleNotebook} />}
       {/* the notebook peeking in right below the board (no goal / rules line any more), and opened */}
-      {notebook && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} />}
+      {notebook && (
+        <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes}>
+          {!training && <NotebookSwitch on onToggle={toggleNotebook} onCover />}
+        </NotebookPeek>
+      )}
       {notebook && <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown} />}
 
       {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
