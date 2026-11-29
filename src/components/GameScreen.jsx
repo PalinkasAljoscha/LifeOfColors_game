@@ -4,7 +4,7 @@ import Board from './Board.jsx'
 import { boardCanvasSize } from '../game/GameScene.js'
 import WinCelebration from './WinCelebration.jsx'
 import RulesDialog from './RulesDialog.jsx'
-import NotebookOpen, { NotebookPeek } from './TrainingNotes.jsx'
+import NotebookOpen, { NotebookPeek, NotebookSwitch } from './TrainingNotes.jsx'
 import NoteFlight from './NoteFlight.jsx'
 import TrainingIntro, { INTRO_STEPS } from './TrainingIntro.jsx'
 import { markSolved } from '../engine/catalog.js'
@@ -47,6 +47,12 @@ import { SpecialTile, isSpecial } from './LevelScreen.jsx'
 // off: the explosion (the whole screen shakes, EXPLOSION_MS), then the rubble with a Retry button --
 // the same as the Retry button on top (moves reset; telemetry: the triggering tap was a click that
 // changed nothing, the Retry a restart).
+// Notebook in the other places (not the training castle): a switch below the board shows the same
+// notebook at the bottom of the screen. Every observed transformation is noted silently (no note
+// animation), also while the notebook is switched off, so switching it on shows all of this
+// puzzle's observations so far. The switch is remembered for the visit only (not stored).
+let notebookForVisit = false
+
 const TAP_CALLOUT_MS = 3500
 const BOMB_WARN_MS = 2000
 
@@ -81,7 +87,9 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   // The theme's per-game choices (objects, candy colour), drawn when this screen opens: Retry
   // keeps them; leaving and opening a game again (even the same one) draws anew.
   const [look] = useState(() => drawLook())
-  const [notes, setNotes] = useState([])         // training: observed transformations, in order
+  const [notes, setNotes] = useState([])         // observed transformations, in order
+  const [notebookOn, setNotebookOn] = useState(notebookForVisit)  // other places: the switch below the board
+  const notebook = training !== null || notebookOn                // the notebook is shown at the bottom
   const [notesOpen, setNotesOpen] = useState(false)   // training: the notebook is open (tapped)
   const [notesShown, setNotesShown] = useState(false) // ... and its page is on screen (incl. sliding down)
   const [flights, setFlights] = useState([])          // training: note animations to play, in order
@@ -201,10 +209,13 @@ export default function GameScreen({ instance, place, training = null, pick, onP
     if (changed) {
       movesRef.current += 1
       setMoves(movesRef.current)
-      if (training) {
+      const obs = observation(rule, color)
+      if (!training) {
+        // other places: noted silently, no animation
+        setNotes((prev) => addObservation(prev, obs).notes)
+      } else {
         // Only a NEW transformation is taken down (note animation, then into the notebook); a known
         // one shows nothing.
-        const obs = observation(rule, color)
         const added = addObservation(pendingRef.current, obs)
         if (added.isNew) {
           pendingRef.current = added.notes
@@ -235,6 +246,13 @@ export default function GameScreen({ instance, place, training = null, pick, onP
     winTimer.current = setTimeout(() => setWon(true), 400)
   }
   useEffect(() => () => clearTimeout(winTimer.current), [])
+
+  function toggleNotebook() {
+    const next = !notebookOn
+    notebookForVisit = next
+    setNotebookOn(next)
+    if (!next) closeNotes()
+  }
 
   return (
     <div className={`h-[100dvh] w-full flex flex-col bg-game-bg safe-pad${boom === 'exploding' ? ' boom-shake' : ''}`}>
@@ -312,9 +330,9 @@ export default function GameScreen({ instance, place, training = null, pick, onP
       {/* training: the free space goes above the board and into the notebook below it (up to its
           maximum height), so the notebook starts right at the board's lower edge and reaches the
           screen bottom (the board box has the board's aspect ratio) */}
-      {training && <div className="flex-1 min-h-0" aria-hidden="true" />}
-      <div ref={boardBoxRef} className={training ? 'min-h-0 mt-2 relative w-full shrink' : 'flex-1 min-h-0 mt-2 relative'}
-           style={training ? { aspectRatio: `${boardSize.width} / ${boardSize.height}`, maxWidth: '100%' } : undefined}>
+      {notebook && <div className="flex-1 min-h-0" aria-hidden="true" />}
+      <div ref={boardBoxRef} className={notebook ? 'min-h-0 mt-2 relative w-full shrink' : 'flex-1 min-h-0 mt-2 relative'}
+           style={notebook ? { aspectRatio: `${boardSize.width} / ${boardSize.height}`, maxWidth: '100%' } : undefined}>
         <Board key={round} instance={instance} look={look} training={training !== null}
                goalIntro={goalIntro} onClick={onClick} onWon={onWon}
                onSpecialTap={onSpecialTap} onBoom={onBoom} />
@@ -344,9 +362,11 @@ export default function GameScreen({ instance, place, training = null, pick, onP
         )}
       </div>
 
-      {/* training: the notebook peeking in right below the board (no goal / rules line any more), and opened */}
-      {training && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} />}
-      {training && <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown} />}
+      {/* other places: the notebook switch, right below the board */}
+      {!training && <NotebookSwitch on={notebookOn} onToggle={toggleNotebook} />}
+      {/* the notebook peeking in right below the board (no goal / rules line any more), and opened */}
+      {notebook && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} />}
+      {notebook && <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown} />}
 
       {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
       {won && (

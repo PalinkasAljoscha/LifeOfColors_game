@@ -200,6 +200,10 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     and flies into a note card that drops into the notebook (phased: neighbors first, then the
     changed field). The card never covers the tapped field's neighborhood (`noteCardPlace`). The
     board takes no taps while a note flies.
+  - *Notebook in other places*: below the board a switch (`game.notebook`, `NotebookSwitch`) shows
+    the same notebook at the bottom of the screen. No note animation there: every observation is
+    noted silently (also while switched off). The switch is remembered for the visit, not stored.
+    The open notebook always covers at least a quarter of the screen, even when empty.
   - *Win* (`WinCelebration.jsx`, mode from `winMode`): `stars` = rising, evaporating stars;
     `full` (5 stars) adds twinkling colored stars; `text` (training or reduced motion) = result box
     only. When a win reaches `UNLOCK_STARS` and opens a locked place, a copper plate comes down on

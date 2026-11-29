@@ -21,7 +21,8 @@
     "backTo": "Zurück zu {{name}}",
     "moves_one": "{{count}} Zug",
     "moves_other": "{{count}} Züge",
-    "best": "Bestwert: {{count}}"
+    "best": "Bestwert: {{count}}",
+    "notebook": "Notizbuch"
   },
   "win": {
     "title": "Geschafft!",
