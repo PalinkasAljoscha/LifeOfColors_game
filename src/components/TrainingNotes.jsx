@@ -85,6 +85,7 @@ export function Transformation({ obs, look }) {
 
 // "Several": an object stacked three times, a little shifted (back ones fainter), with its count
 // ("1+", "2+") on a small tag -- an at-least count in the full rule set.
+const TAG_INK = 0.7   // the tag's number: as strong as the card's + and → (opacity-70)
 const STACK = [[0.42, -0.02, 0.45], [0.21, 0.09, 0.75], [0, 0.2, 1]]   // [x em, y em, opacity], back to front
 function Several({ state, label, look }) {
   const { t } = useTranslation()
@@ -99,7 +100,7 @@ function Several({ state, label, look }) {
       ))}
       <span className="absolute -right-[0.2em] -bottom-[0.15em] rounded-md border px-[0.22em] text-[0.5em] leading-tight font-black"
             style={{ background: palette.notePaper, borderColor: palette.noteFrame, color: palette.noteInk }} aria-hidden="true">
-        {label}
+        <span style={{ opacity: TAG_INK }}>{label}</span>
       </span>
     </span>
   )
