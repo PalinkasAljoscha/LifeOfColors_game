@@ -83,8 +83,31 @@ export function Transformation({ obs, look }) {
   )
 }
 
+// "Several": an object stacked three times, a little shifted (back ones fainter), with its count
+// ("1+", "2+") on a small tag -- an at-least count in the full rule set.
+const STACK = [[0.42, -0.02, 0.45], [0.21, 0.09, 0.75], [0, 0.2, 1]]   // [x em, y em, opacity], back to front
+function Several({ state, label, look }) {
+  const { t } = useTranslation()
+  return (
+    <span className="relative inline-block w-[1.75em] h-[1.45em] shrink-0" role="img"
+          aria-label={t('training.atLeast', { count: label })} title={t('training.atLeast', { count: label })}>
+      {STACK.map(([x, y, op], i) => (
+        <span key={i} className="absolute left-0 top-0 inline-flex" aria-hidden="true"
+              style={{ transform: `translate(${x}em, ${y}em)`, opacity: op }}>
+          <CellToken state={state} look={look} />
+        </span>
+      ))}
+      <span className="absolute -right-[0.2em] -bottom-[0.15em] rounded-md border px-[0.22em] text-[0.5em] leading-tight font-black"
+            style={{ background: palette.notePaper, borderColor: palette.noteFrame, color: palette.noteInk }} aria-hidden="true">
+        {label}
+      </span>
+    </span>
+  )
+}
+
 /** One rule class of the full rule set (engine/ruleClasses.js), written like a note: the
- *  neighbors it needs (an exact number as in a note, a range as "2+ X") -> the new state. */
+ *  neighbors it needs (an exact number as that many objects, an at-least count as a stack of
+ *  the object with "2+" on it) -> the new state. */
 export function RuleCard({ cls, look }) {
   const { t } = useTranslation()
   const groups = ['O', 'B', 'G'].map((s) => [s, countLabel(cls[s])]).filter(([, c]) => c !== null)
@@ -97,12 +120,12 @@ export function RuleCard({ cls, look }) {
           <span key={s} className="flex items-center gap-1">
             {i > 0 && <span className="opacity-70">+</span>}
             {'exact' in c
-              ? <Group state={s} count={c.exact} look={look} />
-              : (
-                <span className="whitespace-nowrap inline-flex items-center">
-                  {c.label}&thinsp;<CellToken state={s} look={look} />
+              ? (
+                <span className="whitespace-nowrap inline-flex items-center gap-[0.2em]">
+                  {Array.from({ length: c.exact }, (_, k) => <CellToken key={k} state={s} look={look} />)}
                 </span>
-              )}
+              )
+              : <Several state={s} label={c.label} look={look} />}
           </span>
         ))}
       <span className="opacity-70 px-0.5">→</span>

@@ -109,7 +109,8 @@
   "training": {
     "notes": "Observations",
     "nothing": "aucun voisin coloré",
-    "rules": "Règles"
+    "rules": "Règles",
+    "atLeast": "{{count}} ou plus"
   },
   "sites": {
     "castle": "Château",

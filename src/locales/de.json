@@ -109,7 +109,8 @@
   "training": {
     "notes": "Beobachtungen",
     "nothing": "keine farbigen Nachbarn",
-    "rules": "Regeln"
+    "rules": "Regeln",
+    "atLeast": "{{count}} oder mehr"
   },
   "sites": {
     "castle": "Burg",
