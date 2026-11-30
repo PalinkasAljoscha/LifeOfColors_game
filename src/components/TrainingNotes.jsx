@@ -84,7 +84,7 @@ export function Transformation({ obs, look }) {
 }
 
 /** One rule class of the full rule set (engine/ruleClasses.js), written like a note: the
- *  neighbors it needs (an exact number as in a note, a range as "2+ × X") -> the new state. */
+ *  neighbors it needs (an exact number as in a note, a range as "2+ X") -> the new state. */
 export function RuleCard({ cls, look }) {
   const { t } = useTranslation()
   const groups = ['O', 'B', 'G'].map((s) => [s, countLabel(cls[s])]).filter(([, c]) => c !== null)
@@ -100,7 +100,7 @@ export function RuleCard({ cls, look }) {
               ? <Group state={s} count={c.exact} look={look} />
               : (
                 <span className="whitespace-nowrap inline-flex items-center">
-                  {c.label}&thinsp;×&thinsp;<CellToken state={s} look={look} />
+                  {c.label}&thinsp;<CellToken state={s} look={look} />
                 </span>
               )}
           </span>
