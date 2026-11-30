@@ -93,9 +93,23 @@
     "p4": "Experimentiere einfach und starte jederzeit neu mit „{{retry}}“. Auch nach einem Erfolg kannst du es nochmal versuchen, um mit weniger Zügen mehr Sterne zu holen.",
     "close": "Los geht's"
   },
+  "settings": {
+    "title": "Einstellungen",
+    "notebook": "Notizbuch",
+    "nbObservations": "Beobachtungen notieren",
+    "nbObservationsHint": "Das Notizbuch füllt sich mit jeder Regel, die du wirken siehst.",
+    "nbRules": "Alle Regeln zeigen",
+    "nbRulesHint": "Das Notizbuch zeigt von Anfang an alle Regeln des Puzzles.",
+    "nbOff": "Kein Notizbuch",
+    "nbOffHint": "Ohne Notizen spielen.",
+    "trainingNote": "Im Trainingsplan bleibt das Notizbuch immer wie gewohnt.",
+    "notSaved": "Einstellungen gelten nur für diesen Besuch, außer du erlaubst das Speichern deines Fortschritts.",
+    "close": "Schließen"
+  },
   "training": {
     "notes": "Beobachtungen",
-    "nothing": "keine farbigen Nachbarn"
+    "nothing": "keine farbigen Nachbarn",
+    "rules": "Regeln"
   },
   "sites": {
     "castle": "Burg",

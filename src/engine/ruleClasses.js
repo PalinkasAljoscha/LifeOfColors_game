@@ -1,0 +1,51 @@
+// A puzzle's full rule set, as the notebook shows it in the 'rules' setting (engine/progress.js
+// notebookMode). The factory exports `instance.rule_classes` (not hashed; schema/instance.schema.json):
+// the rule written out by its neighborhood classes, each
+//   { O: [min, max], B: [min, max], G: [min, max], to }
+// = the allowed numbers of orange / blue / green neighbors (max null = no upper bound) and the
+// field's new state ('U' | 'O' | 'B' | 'G', 'X' = unchanged). The engine never reads it: it plays
+// rule.table. So the classes are trusted only when they match that table exactly (every count
+// triple in exactly one class, with the table's letter); otherwise ruleClasses returns null and
+// the notebook falls back to observations.
+
+import { TABLE_ORDER } from './engine.js'
+
+const STATES = ['U', 'O', 'B', 'G', 'X']
+const COLORS = ['O', 'B', 'G']
+
+const isBound = (b) => Array.isArray(b) && b.length === 2 && Number.isInteger(b[0]) && b[0] >= 0 &&
+  (b[1] === null || (Number.isInteger(b[1]) && b[1] >= b[0]))
+const inside = (v, [lo, hi]) => v >= lo && (hi === null || v <= hi)
+
+/** The puzzle's rule classes that change a field, checked against its table and sorted for
+ *  reading (fewest neighbor colors first; then orange, blue, green; then the smaller counts), or
+ *  null when the puzzle has none or they do not match the table. Each: { key, O, B, G, to }. */
+export function ruleClasses(inst) {
+  const classes = inst?.rule_classes
+  const table = inst?.rule?.table
+  if (!Array.isArray(classes) || classes.length === 0 || typeof table !== 'string' || table.length !== TABLE_ORDER.length) return null
+  if (!classes.every((c) => c && COLORS.every((k) => isBound(c[k])) && STATES.includes(c.to))) return null
+  for (let i = 0; i < TABLE_ORDER.length; i += 1) {
+    const [o, b, g] = TABLE_ORDER[i]
+    const hits = classes.filter((c) => inside(o, c.O) && inside(b, c.B) && inside(g, c.G))
+    if (hits.length !== 1 || hits[0].to !== table[i]) return null
+  }
+  const present = (c) => COLORS.map((k) => (c[k][1] === 0 ? 0 : 1))
+  const order = (c) => [present(c).reduce((a, v) => a + v, 0), ...present(c).map((v) => 1 - v), ...COLORS.map((k) => c[k][0])]
+  return classes
+    .filter((c) => c.to !== 'X')
+    .map((c, i) => ({ key: `c${i}`, O: c.O, B: c.B, G: c.G, to: c.to }))
+    .sort((a, b) => {
+      const x = order(a), y = order(b)
+      for (let i = 0; i < x.length; i += 1) if (x[i] !== y[i]) return x[i] - y[i]
+      return 0
+    })
+}
+
+/** How a class's count of one color is written: null (none of it -- left out, as in an
+ *  observation), { exact: n } or { label: '2+' | '1–3' | '0+' }. */
+export function countLabel([lo, hi]) {
+  if (hi === 0) return null
+  if (hi === lo) return { exact: lo }
+  return { label: hi === null ? `${lo}+` : `${lo}–${hi}` }
+}

@@ -97,7 +97,8 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
   these properties and be added to `telemetry/schema.sql` and the factory's `stats_helpers.py`.
 - **Saved progress** — `engine/progress.js` is the ONLY code touching browser storage:
   `loc-storage-consent` (the opt-in answer) and, only while that is `granted`, `loc-progress-v1`
-  (`{v:2, p:{id: 't'|0..5}, c:{castle: stars}, h:[ids, newest first, max 20], w:[opened places]}`).
+  (`{v:2, p:{id: 't'|0..5}, c:{castle: stars}, h:[ids, newest first, max 20], w:[opened places],
+  s:{nb: notebook setting}}`).
   Nothing is stored before the player says yes (ConsentBanner); "No thanks" deletes saved progress;
   without consent progress lives in memory for the visit. Progress is never sent anywhere. Every
   storage access is try/catch — blocked storage must never break the game. Any new stored field
@@ -200,8 +201,13 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     and flies into a note card that drops into the notebook (phased: neighbors first, then the
     changed field). The card never covers the tapped field's neighborhood (`noteCardPlace`). The
     board takes no taps while a note flies.
-  - *Notebook in other places*: the same notebook is always at the bottom of the screen. No note
-    animation there: every observation is noted silently. The notebook's colors follow the 📓
+  - *Notebook in other places*: by the setting (`notebookMode`, below): `observations` (default) =
+    the same notebook at the bottom of the screen, every observation noted silently, no note
+    animation; `rules` = the notebook ("Rules", `training.rules`) shows the puzzle's full rule set
+    from its `rule_classes` (`engine/ruleClasses.js`: trusted only when they match `rule.table`,
+    else the puzzle falls back to `observations`; an exact count is drawn like a note, a range as
+    "2+ × X"; unchanged classes are left out); `off` = no notebook, the board takes the space. The
+    training castle always keeps its notebook and note animation, whatever the setting. The notebook's colors follow the 📓
     emoji (dark cover `bookCover`, muted grey label `bookLabel`, dim rings), low contrast next to the board;
     the closed notebook is small (30 % below its former size), in training too.
     The open notebook always covers at least a quarter of the screen, even when empty.
@@ -211,6 +217,10 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     chains: "New places unlocked!". The win that completes the training brings the same plate:
     `win.trainingPlate` ("Training complete!"); its result box is the same as every other training day's. After a win the board takes no taps; the player continues with
     Retry or Back.
+- **Settings** (`SettingsDialog.jsx`, the gear between history and info on the home screen): the
+  notebook outside the training castle -- `observations` | `rules` | `off`
+  (`progress.NOTEBOOK_MODES`). Read when a puzzle opens. Saved in progress `s` (`{nb: mode}`, only
+  when not the default) with the same opt-in; otherwise kept for the visit (the dialog says so).
 - **Wildcards** (`wildcards.js`) — a way up for strong players. One locked place on map rows 3, 6,
   8 and 9 (levels 6, 15, 22, 24) carries a wildcard with a fixed challenge puzzle (falls back to the
   place's hardest non-special puzzle if an export moves it). The card on the map (shiny gold, gliding smoothly round its spot on a flat ellipse -- far to the sides,

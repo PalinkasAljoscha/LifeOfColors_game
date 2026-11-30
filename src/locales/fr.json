@@ -93,9 +93,23 @@
     "p4": "Utilise « {{retry}} » à tout moment pour recommencer le puzzle depuis le début. Expérimente pour découvrir les règles cachées. Après une victoire, tu peux rejouer pour gagner plus d'étoiles avec moins de coups.",
     "close": "Compris"
   },
+  "settings": {
+    "title": "Paramètres",
+    "notebook": "Carnet",
+    "nbObservations": "Noter mes observations",
+    "nbObservationsHint": "Le carnet se remplit de chaque règle que tu vois à l’œuvre.",
+    "nbRules": "Montrer toutes les règles",
+    "nbRulesHint": "Le carnet montre dès le début toutes les règles du puzzle.",
+    "nbOff": "Pas de carnet",
+    "nbOffHint": "Jouer sans notes.",
+    "trainingNote": "Le château d’entraînement garde toujours son carnet.",
+    "notSaved": "Les paramètres ne valent que pour cette visite, sauf si tu autorises l’enregistrement de ta progression.",
+    "close": "Fermer"
+  },
   "training": {
     "notes": "Observations",
-    "nothing": "aucun voisin coloré"
+    "nothing": "aucun voisin coloré",
+    "rules": "Règles"
   },
   "sites": {
     "castle": "Château",

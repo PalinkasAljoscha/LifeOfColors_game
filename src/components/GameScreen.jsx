@@ -8,7 +8,8 @@ import NotebookOpen, { NotebookPeek } from './TrainingNotes.jsx'
 import NoteFlight from './NoteFlight.jsx'
 import TrainingIntro, { INTRO_STEPS } from './TrainingIntro.jsx'
 import { markSolved } from '../engine/catalog.js'
-import { castleStars, progressTotals, recordWildcard } from '../engine/progress.js'
+import { castleStars, progressTotals, recordWildcard, notebookMode } from '../engine/progress.js'
+import { ruleClasses } from '../engine/ruleClasses.js'
 import { WILDCARD_STARS } from '../wildcards.js'
 import { UNLOCK_STARS } from '../config.js'
 import { siteFor } from '../sites.js'
@@ -47,8 +48,14 @@ import { SpecialTile, isSpecial } from './LevelScreen.jsx'
 // off: the explosion (the whole screen shakes, EXPLOSION_MS), then the rubble with a Retry button --
 // the same as the Retry button on top (moves reset; telemetry: the triggering tap was a click that
 // changed nothing, the Retry a restart).
-// Notebook in the other places (not the training castle): the same notebook at the bottom of the
-// screen, always shown. Every observed transformation is noted silently (no note animation).
+// Notebook in the other places (not the training castle), by the setting (engine/progress.js
+// notebookMode, components/SettingsDialog.jsx), read when the puzzle opens:
+//   'observations'  the same notebook at the bottom of the screen; every observed transformation
+//                   is noted silently (no note animation)
+//   'rules'         the notebook shows the puzzle's full rule set (engine/ruleClasses.js); a
+//                   puzzle without matching rule classes falls back to 'observations'
+//   'off'           no notebook; the board takes the space
+// The training castle always keeps its notebook with the note animation.
 
 const TAP_CALLOUT_MS = 3500
 const BOMB_WARN_MS = 2000
@@ -85,6 +92,14 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   // keeps them; leaving and opening a game again (even the same one) draws anew.
   const [look] = useState(() => drawLook())
   const [notes, setNotes] = useState([])         // observed transformations, in order
+  const [mode] = useState(() => {
+    if (training) return 'training'
+    const m = notebookMode()
+    return m === 'rules' && !ruleClasses(instance) ? 'observations' : m
+  })
+  const notebook = mode !== 'off'
+  const [rules] = useState(() => (mode === 'rules' ? ruleClasses(instance) : null))
+  const notebookTitle = rules ? t('training.rules') : null
   const [notesOpen, setNotesOpen] = useState(false)   // training: the notebook is open (tapped)
   const [notesShown, setNotesShown] = useState(false) // ... and its page is on screen (incl. sliding down)
   const [flights, setFlights] = useState([])          // training: note animations to play, in order
@@ -318,9 +333,9 @@ export default function GameScreen({ instance, place, training = null, pick, onP
       {/* training: the free space goes above the board and into the notebook below it (up to its
           maximum height), so the notebook starts right at the board's lower edge and reaches the
           screen bottom (the board box has the board's aspect ratio) */}
-      <div className="flex-1 min-h-0" aria-hidden="true" />
-      <div ref={boardBoxRef} className="min-h-0 mt-2 relative w-full shrink"
-           style={{ aspectRatio: `${boardSize.width} / ${boardSize.height}`, maxWidth: '100%' }}>
+      {notebook && <div className="flex-1 min-h-0" aria-hidden="true" />}
+      <div ref={boardBoxRef} className={notebook ? 'min-h-0 mt-2 relative w-full shrink' : 'flex-1 min-h-0 mt-2 relative'}
+           style={notebook ? { aspectRatio: `${boardSize.width} / ${boardSize.height}`, maxWidth: '100%' } : undefined}>
         <Board key={round} instance={instance} look={look} training={training !== null}
                goalIntro={goalIntro} onClick={onClick} onWon={onWon}
                onSpecialTap={onSpecialTap} onBoom={onBoom} />
@@ -351,8 +366,9 @@ export default function GameScreen({ instance, place, training = null, pick, onP
       </div>
 
       {/* the notebook peeking in right below the board (no goal / rules line any more), and opened */}
-      <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} />
-      <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown} />
+      {notebook && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} title={notebookTitle} />}
+      {notebook && <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown}
+                                 rules={rules} title={notebookTitle} />}
 
       {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
       {won && (

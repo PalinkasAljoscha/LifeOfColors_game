@@ -179,3 +179,30 @@ test('hasActivity: false on a first visit, true once anything was played or save
   initProgress(fakeStorage({ [STORAGE_CONSENT_KEY]: CONSENT_GRANTED, [PROGRESS_KEY]: JSON.stringify({ v: 2, p: { x: 3 }, c: { 1: 3 } }) }))
   assert.equal(hasActivity(), true)
 })
+
+test('notebook setting: default, kept for the visit, saved only with consent', async () => {
+  const { notebookMode, setNotebookMode, NOTEBOOK_DEFAULT } = await import('../src/engine/progress.js')
+  assert.equal(notebookMode(), NOTEBOOK_DEFAULT)
+  setNotebookMode('rules')
+  assert.equal(notebookMode(), 'rules')
+  assert.equal(store.map.size, 0)                              // nothing stored before opting in
+  setStorageConsent(CONSENT_GRANTED)
+  assert.deepEqual(JSON.parse(store.getItem(PROGRESS_KEY)).s, { nb: 'rules' })
+  setNotebookMode(NOTEBOOK_DEFAULT)
+  assert.equal(JSON.parse(store.getItem(PROGRESS_KEY)).s, undefined)   // default: not written
+  assert.throws(() => setNotebookMode('loud'))
+})
+
+test('notebook setting comes back in the next visit; unknown values are ignored', async () => {
+  const { notebookMode, NOTEBOOK_DEFAULT } = await import('../src/engine/progress.js')
+  const saved = fakeStorage({ [STORAGE_CONSENT_KEY]: CONSENT_GRANTED,
+    [PROGRESS_KEY]: JSON.stringify({ v: 2, p: {}, c: {}, s: { nb: 'off' } }) })
+  resetProgressForTests()
+  initProgress(saved)
+  assert.equal(notebookMode(), 'off')
+  const odd = fakeStorage({ [STORAGE_CONSENT_KEY]: CONSENT_GRANTED,
+    [PROGRESS_KEY]: JSON.stringify({ v: 2, p: {}, c: {}, s: { nb: 'loud' } }) })
+  resetProgressForTests()
+  initProgress(odd)
+  assert.equal(notebookMode(), NOTEBOOK_DEFAULT)
+})
