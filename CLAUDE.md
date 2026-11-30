@@ -202,7 +202,7 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     board takes no taps while a note flies.
   - *Notebook in other places*: the same notebook is always at the bottom of the screen. No note
     animation there: every observation is noted silently. The notebook's colors follow the 📓
-    emoji (dark charcoal cover `bookCover`, off-white label `bookLabel`), quiet next to the board;
+    emoji (dark cover `bookCover`, muted grey label `bookLabel`, dim rings), low contrast next to the board;
     the closed notebook is small (30 % below its former size), in training too.
     The open notebook always covers at least a quarter of the screen, even when empty.
   - *Win* (`WinCelebration.jsx`, mode from `winMode`): `stars` = rising, evaporating stars;

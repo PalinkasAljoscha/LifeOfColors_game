@@ -103,7 +103,7 @@ function Spiral({ small = false }) {
           {/* the punched hole, then the ring over it */}
           <span className="absolute left-0.5 bottom-0.5 w-1.5 h-1.5 rounded-full" style={{ background: palette.bookHole }} />
           <span className="absolute inset-x-0 top-0 h-4 rounded-full border-[3px]"
-                style={{ borderColor: palette.bookRing, borderBottomColor: 'transparent' }} />
+                style={{ borderColor: small ? palette.bookRingDim : palette.bookRing, borderBottomColor: 'transparent' }} />
         </span>
       ))}
     </span>
