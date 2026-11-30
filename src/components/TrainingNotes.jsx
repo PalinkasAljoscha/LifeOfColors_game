@@ -21,7 +21,8 @@ import { NOTE_MAX_REPEAT as MAX_REPEAT } from '../engine/training.js'
 export const HANDWRITING = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive'
 const SLIDE_MS = 300   // the open page sliding up / down
 const RINGS = 11       // spiral rings along the top edge
-const LABEL_FONT = '1.95rem'  // the closed notebook's title label (scaled down only if too wide)
+const SMALL_RINGS = 8  // ... of the closed notebook
+const LABEL_FONT = '1.35rem'  // the closed notebook's title label (scaled down only if too wide)
 const LABEL_SHARE = 0.92      // ... to at most this share of the cover's width
 
 /** One cell state as this game's look draws it: its emoji, or a small colour square. */
@@ -93,10 +94,11 @@ export const NoteCard = forwardRef(function NoteCard({ obs, look, className = ''
 })
 
 // Spiral binding: a row of metal rings over the top edge (of the cover or the open page).
-function Spiral() {
+// small: the closed notebook (30 % smaller than the open page): fewer rings, closer to the edges
+function Spiral({ small = false }) {
   return (
-    <span className="absolute inset-x-4 -top-2 flex justify-between pointer-events-none" aria-hidden="true">
-      {Array.from({ length: RINGS }, (_, i) => (
+    <span className={`absolute ${small ? 'inset-x-3' : 'inset-x-4'} -top-2 flex justify-between pointer-events-none`} aria-hidden="true">
+      {Array.from({ length: small ? SMALL_RINGS : RINGS }, (_, i) => (
         <span key={i} className="relative w-2.5 h-5">
           {/* the punched hole, then the ring over it */}
           <span className="absolute left-0.5 bottom-0.5 w-1.5 h-1.5 rounded-full" style={{ background: palette.bookHole }} />
@@ -111,9 +113,7 @@ function Spiral() {
 /** The top of the closed notebook, right below the board in training. It fills the free space
  *  down to the screen bottom (between a minimum and a maximum height); the rest of the notebook
  *  is "below the screen". The ref is the button (the note animation drops new notes onto it). */
-// children: shown on the cover below the label (the other places' notebook switch); the cover then
-// keeps enough height to show them.
-export const NotebookPeek = forwardRef(function NotebookPeek({ onOpen, bump = 0, hidden = false, children = null }, ref) {
+export const NotebookPeek = forwardRef(function NotebookPeek({ onOpen, bump = 0, hidden = false }, ref) {
   const { t } = useTranslation()
   const title = t('training.notes')
   const labelRef = useRef(null)
@@ -140,52 +140,24 @@ export const NotebookPeek = forwardRef(function NotebookPeek({ onOpen, bump = 0,
     // hidden: the notebook is open (NotebookOpen) -- the closed one is not shown meanwhile, so it
     // looks like this notebook opened (its place in the layout stays)
     <div style={{ visibility: hidden ? 'hidden' : 'visible' }}
-         className={`mx-auto w-full max-w-md -mb-3 grow-[4] basis-0 ${children ? 'min-h-[8rem]' : 'min-h-[5.5rem]'}
-                     max-h-[13rem] overflow-hidden flex justify-center pt-3`}>
-      <div className="relative w-80 max-w-[85%] h-[14rem]">
+         className="mx-auto w-full max-w-md -mb-3 grow-[4] basis-0 min-h-[4rem] max-h-[9rem] overflow-hidden flex justify-center pt-3">
       <button ref={ref} onClick={onOpen} aria-label={title} title={title}
-              className="absolute inset-0 active:translate-y-0.5 transition-transform">
+              className="w-56 max-w-[60%] h-[10rem] active:translate-y-0.5 transition-transform">
         <span key={bump} className={`relative block w-full h-full rounded-t-xl shadow-2xl ${bump ? 'book-bump' : ''}`}
               style={{ background: palette.bookCover }}>
-          <Spiral />
+          <Spiral small />
           {/* the label with the title, nearly as wide as the cover */}
           <span ref={labelRef}
-                className="absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap rounded-md px-[0.6em] py-[0.15em] leading-tight"
-                style={{ background: palette.notePaper, color: palette.noteInk, fontFamily: HANDWRITING,
+                className="absolute left-1/2 top-4 -translate-x-1/2 whitespace-nowrap rounded-md px-[0.6em] py-[0.15em] leading-tight"
+                style={{ background: palette.bookLabel, color: palette.bookLabelInk, fontFamily: HANDWRITING,
                          fontSize: `calc(${LABEL_FONT} * ${fit})` }}>
             {title}
           </span>
         </span>
       </button>
-      {children && <div className="absolute inset-x-0 top-[5rem] flex justify-center">{children}</div>}
-      </div>
     </div>
   )
 })
-
-/** The other places' notebook switch: shows / hides the notebook. Off: below the board; on: on the
- *  notebook's cover below its label (onCover, cover-coloured track would vanish there). */
-export function NotebookSwitch({ on, onToggle, onCover = false }) {
-  const { t } = useTranslation()
-  const track = !on ? palette.progressTrack : onCover ? palette.noteFrame : palette.bookCover
-  return (
-    <div className={`flex justify-center shrink-0 ${onCover ? '' : 'mx-auto w-full max-w-md mt-2'}`}>
-      <button role="switch" aria-checked={on} onClick={onToggle}
-              className="flex items-center gap-2 px-2 py-1 rounded-full text-sm font-sans font-bold
-                         active:scale-95 transition-transform"
-              style={{ color: onCover ? palette.notePaper : undefined }}>
-        <span aria-hidden="true">📓</span>
-        <span className={onCover ? '' : 'text-white/90'}>{t('game.notebook')}</span>
-        {/* the switch: a track with a knob, the notebook's cover colour when on */}
-        <span className="relative inline-block w-10 h-6 rounded-full transition-colors" aria-hidden="true"
-              style={{ background: track }}>
-          <span className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${on ? 'translate-x-4' : ''}`}
-                style={{ background: palette.white }} />
-        </span>
-      </button>
-    </div>
-  )
-}
 
 const reducedMotion = () => typeof window !== 'undefined' &&
   Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)

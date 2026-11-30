@@ -53,7 +53,10 @@ export const palette = {
   noteFrame:     '#a8946a',    // thin frame around each noted transformation
   noteGlow:      '#ffffff',    // note animation: strong highlight of the neighbours (drawn at 42 %)
   noteRing:      '#ffffff',    // note animation: ring around each neighbour object
-  bookCover:     '#7a2e2a',    // notebook cover (and the top edge of its open page)
+  bookCover:     '#33343a',    // notebook cover (and the top edge of its open page): the 📓 emoji's
+                               //   dark composition-book cover, close to the game's navy so it stays quiet
+  bookLabel:     '#d9d6cc',    // the cover's label (off-white, a little dimmed) ...
+  bookLabelInk:  '#3a3a40',    // ... and its handwriting
   bookRing:      '#c9ccd3',    // spiral binding rings
   bookHole:      '#1a1a2e',    // holes punched for the rings
 

@@ -21,8 +21,7 @@
     "backTo": "Retour à {{name}}",
     "moves_one": "{{count}} coup",
     "moves_other": "{{count}} coups",
-    "best": "Record : {{count}}",
-    "notebook": "Carnet"
+    "best": "Record : {{count}}"
   },
   "win": {
     "title": "Bravo !",

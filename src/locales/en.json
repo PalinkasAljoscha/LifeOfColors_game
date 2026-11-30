@@ -21,8 +21,7 @@
     "backTo": "Back to {{name}}",
     "moves_one": "{{count}} move",
     "moves_other": "{{count}} moves",
-    "best": "Best: {{count}}",
-    "notebook": "Notebook"
+    "best": "Best: {{count}}"
   },
   "win": {
     "title": "You did it!",
