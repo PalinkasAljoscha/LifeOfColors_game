@@ -61,6 +61,8 @@ import { SpecialTile, isSpecial } from './LevelScreen.jsx'
 //   'off'           no notebook; the board takes the space
 // The training castle always keeps its notebook with the note animation.
 
+const LIMIT_FLASH_MS = 900    // wildcard try: the red flash over the board when the allowed moves are used up (index.css limitFlash)
+
 const TAP_CALLOUT_MS = 3500
 const BOMB_WARN_MS = 2000
 
@@ -95,6 +97,15 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   // a wildcard try passes only at the minimum: once that many moves are made without the 5-star
   // win, the moves counter turns red (an exact win at the minimum sets the result in the same tap)
   const limitReached = wildcard !== null && minMoves !== null && moves >= minMoves && result?.stars !== WILDCARD_STARS
+  // ... and at that moment a short, faint red flash over the board (LIMIT_FLASH_MS; again after a
+  // Retry): the try cannot pass any more
+  const [limitFlash, setLimitFlash] = useState(0)     // > 0: the flash is showing (a new key each time)
+  useEffect(() => {
+    if (!limitReached) return undefined
+    setLimitFlash((k) => k + 1)
+    const id = setTimeout(() => setLimitFlash(0), LIMIT_FLASH_MS)
+    return () => { clearTimeout(id); setLimitFlash(0) }
+  }, [limitReached])
   // The theme's per-game choices (objects, candy colour), drawn when this screen opens: Retry
   // keeps them; leaving and opening a game again (even the same one) draws anew.
   const [look] = useState(() => drawLook())
@@ -357,6 +368,17 @@ export default function GameScreen({ instance, place, training = null, pick, onP
         <Board key={round} instance={instance} look={look} training={training !== null}
                goalIntro={goalIntro} onClick={onClick} onWon={onWon}
                onSpecialTap={onSpecialTap} onBoom={onBoom} />
+        {/* wildcard try: the allowed moves used up -- a short red flash over the board itself (the
+            box can be larger than the board: the board's size from container units) */}
+        {limitFlash > 0 && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ containerType: 'size' }}
+               aria-hidden="true">
+            <div key={limitFlash} className="limit-flash rounded-lg"
+                 style={{ background: palette.limitRed,
+                          width: `min(100cqw, 100cqh * ${boardSize.width / boardSize.height})`,
+                          height: `min(100cqh, 100cqw * ${boardSize.height / boardSize.width})` }} />
+          </div>
+        )}
         {/* special cells: callouts at a cell, and the bomb's explosion / rubble (with its Retry) */}
         {callout && !boom && (
           <SpecialCallout key={`callout-${callout.key}`} boardRef={boardBoxRef} instance={instance} at={callout.at}

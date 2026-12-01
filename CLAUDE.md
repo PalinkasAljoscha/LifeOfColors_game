@@ -231,7 +231,8 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
   places are saved in progress `w`, never as stars (open, not done). The game screen shows
   "Wildcard try" and the allowed move count (`wildcard.needMoves_*`). Once that many moves are made
   without the 5-star win, the moves counter turns red (`limitRed`), bigger, with glowing edges and
-  a very slight pulse (`limit-pulse`; still with reduced motion).
+  a very slight pulse (`limit-pulse`; still with reduced motion); at that moment the board flashes
+  red once, faintly and briefly (`limit-flash`, `LIMIT_FLASH_MS`; a still tint with reduced motion).
 
 ## Special cells
 
