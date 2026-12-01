@@ -10,6 +10,9 @@ import TrainingIntro, { INTRO_STEPS } from './TrainingIntro.jsx'
 import { markSolved } from '../engine/catalog.js'
 import { castleStars, progressTotals, recordWildcard, notebookMode } from '../engine/progress.js'
 import { ruleClasses } from '../engine/ruleClasses.js'
+import { palette } from '../theme.js'
+import { useProgress } from '../hooks/useProgress.js'
+import SettingsDialog from './SettingsDialog.jsx'
 import { WILDCARD_STARS } from '../wildcards.js'
 import { UNLOCK_STARS } from '../config.js'
 import { siteFor } from '../sites.js'
@@ -49,7 +52,8 @@ import { SpecialTile, isSpecial } from './LevelScreen.jsx'
 // the same as the Retry button on top (moves reset; telemetry: the triggering tap was a click that
 // changed nothing, the Retry a restart).
 // Notebook in the other places (not the training castle), by the setting (engine/progress.js
-// notebookMode, components/SettingsDialog.jsx), read when the puzzle opens:
+// notebookMode, components/SettingsDialog.jsx; also opened from the gear on the open notebook,
+// and a change there applies at once):
 //   'observations'  the same notebook at the bottom of the screen; every observed transformation
 //                   is noted silently (no note animation)
 //   'rules'         the notebook shows the puzzle's full rule set (engine/ruleClasses.js); a
@@ -88,17 +92,22 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   const [showRules, setShowRules] = useState(false)
   const winTimer = useRef(null)
   const minMoves = minMovesOf(instance)          // null if the catalog has no value for it
+  // a wildcard try passes only at the minimum: once that many moves are made without the 5-star
+  // win, the moves counter turns red (an exact win at the minimum sets the result in the same tap)
+  const limitReached = wildcard !== null && minMoves !== null && moves >= minMoves && result?.stars !== WILDCARD_STARS
   // The theme's per-game choices (objects, candy colour), drawn when this screen opens: Retry
   // keeps them; leaving and opening a game again (even the same one) draws anew.
   const [look] = useState(() => drawLook())
   const [notes, setNotes] = useState([])         // observed transformations, in order
-  const [mode] = useState(() => {
-    if (training) return 'training'
-    const m = notebookMode()
-    return m === 'rules' && !ruleClasses(instance) ? 'observations' : m
-  })
+  useProgress()                                // re-render when the setting changes
+  const [allRules] = useState(() => (training ? null : ruleClasses(instance)))
+  const setting = training ? 'training' : notebookMode()
+  const mode = setting === 'rules' && !allRules ? 'observations' : setting
   const notebook = mode !== 'off'
-  const [rules] = useState(() => (mode === 'rules' ? ruleClasses(instance) : null))
+  const rules = mode === 'rules' ? allRules : null
+  const [showSettings, setShowSettings] = useState(false)
+  // the notebook switched off from the settings while open: it closes (and stays closed if switched back)
+  useEffect(() => { if (!notebook) { setNotesOpen(false); setNotesShown(false) } }, [notebook])
   const notebookTitle = rules ? t('training.rules') : null
   const [notesOpen, setNotesOpen] = useState(false)   // training: the notebook is open (tapped)
   const [notesShown, setNotesShown] = useState(false) // ... and its page is on screen (incl. sliding down)
@@ -326,8 +335,17 @@ export default function GameScreen({ instance, place, training = null, pick, onP
           ))}
           <span className="truncate select-all text-white/90">{instance.name ?? instance.id}</span>
         </span>
-        {/* Moves counter (the best-known move count is shown in the win dialog only). */}
-        <span className="shrink-0 text-game-score">{t('game.moves', { count: moves })}</span>
+        {/* Moves counter (the best-known move count is shown in the win dialog only). A wildcard
+            try whose allowed moves are used up without the win: red, bigger, glowing edges, very
+            slightly pulsing (still with reduced motion). */}
+        {limitReached
+          ? (
+            <span className="shrink-0 text-lg leading-none limit-pulse" role="status"
+                  style={{ color: palette.limitRed, textShadow: `0 0 3px ${palette.limitRed}, 0 0 9px ${palette.limitRed}` }}>
+              {t('game.moves', { count: moves })}
+            </span>
+          )
+          : <span className="shrink-0 text-game-score">{t('game.moves', { count: moves })}</span>}
       </div>
 
       {/* training: the free space goes above the board and into the notebook below it (up to its
@@ -368,7 +386,8 @@ export default function GameScreen({ instance, place, training = null, pick, onP
       {/* the notebook peeking in right below the board (no goal / rules line any more), and opened */}
       {notebook && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} title={notebookTitle} />}
       {notebook && <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown}
-                                 rules={rules} title={notebookTitle} />}
+                                 rules={rules} title={notebookTitle} onSettings={training ? null : () => setShowSettings(true)} />}
+      {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
 
       {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
       {won && (

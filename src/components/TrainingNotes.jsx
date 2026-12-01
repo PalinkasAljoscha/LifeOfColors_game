@@ -5,6 +5,7 @@ import { Emoji } from './Emoji.jsx'
 import { palette } from '../theme.js'
 import { NOTE_MAX_REPEAT as MAX_REPEAT } from '../engine/training.js'
 import { countLabel } from '../engine/ruleClasses.js'
+import { SettingsIcon } from './SettingsDialog.jsx'
 
 // Training castle: a notebook with every transformation the player has observed in this puzzle
 // (src/engine/training.js observation): the coloured neighbours of the changed cell -> its new
@@ -220,7 +221,8 @@ const reducedMotion = () => typeof window !== 'undefined' &&
  *  open: wanted open; a tap anywhere calls onClose (it then slides down). onShown(true | false):
  *  the page is on screen (from opening until it has slid down again). */
 // rules: instead of the notes, the puzzle's full rule set (engine/ruleClasses.js), with `title`.
-export default function NotebookOpen({ open, notes, look, onClose, onShown = () => {}, rules = null, title: label = null }) {
+// onSettings (outside the training castle): a gear at the page's top right opens the settings.
+export default function NotebookOpen({ open, notes, look, onClose, onShown = () => {}, rules = null, title: label = null, onSettings = null }) {
   const { t } = useTranslation()
   const title = label ?? t('training.notes')
   const [shown, setShown] = useState(open)
@@ -262,7 +264,17 @@ export default function NotebookOpen({ open, notes, look, onClose, onShown = () 
         {/* min height: even an empty notebook opens over at least a quarter of the screen */}
         <div className="pt-5 px-4 min-h-[25dvh] max-h-[75dvh] overflow-y-auto"
              style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
-          <h2 className="text-3xl mb-3" style={{ fontFamily: HANDWRITING }}>{title}</h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-3xl mb-3" style={{ fontFamily: HANDWRITING }}>{title}</h2>
+            {onSettings && (
+              <button onClick={(e) => { e.stopPropagation(); onSettings() }}
+                      className="w-9 h-9 -mr-1 shrink-0 rounded-full flex items-center justify-center active:scale-90 transition-transform"
+                      style={{ color: palette.noteInk, opacity: 0.7 }}
+                      aria-haspopup="dialog" aria-label={t('settings.title')} title={t('settings.title')}>
+                <SettingsIcon />
+              </button>
+            )}
+          </div>
           {rules && (
             <ul className="flex flex-wrap items-start gap-1.5">
               {rules.map((cls) => <li key={cls.key}><RuleCard cls={cls} look={look} /></li>)}

@@ -217,9 +217,10 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     chains: "New places unlocked!". The win that completes the training brings the same plate:
     `win.trainingPlate` ("Training complete!"); its result box is the same as every other training day's. After a win the board takes no taps; the player continues with
     Retry or Back.
-- **Settings** (`SettingsDialog.jsx`, the gear between history and info on the home screen): the
-  notebook outside the training castle -- `observations` | `rules` | `off`
-  (`progress.NOTEBOOK_MODES`). Read when a puzzle opens. Saved in progress `s` (`{nb: mode}`, only
+- **Settings** (`SettingsDialog.jsx`, the gear between history and info on the home screen, and a
+  gear at the top right of the open notebook outside the training castle): the notebook outside
+  the training castle -- `observations` | `rules` | `off` (`progress.NOTEBOOK_MODES`). A change
+  applies at once, also in an open puzzle (switched off: the notebook closes). Saved in progress `s` (`{nb: mode}`, only
   when not the default) with the same opt-in; otherwise kept for the visit (the dialog says so).
 - **Wildcards** (`wildcards.js`) — a way up for strong players. One locked place on map rows 3, 6,
   8 and 9 (levels 6, 15, 22, 24) carries a wildcard with a fixed challenge puzzle (falls back to the
@@ -228,7 +229,9 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
   usual bubble plus `castles.lockedWildcard` and a card that opens the scroll too; that bubble sits
   lower, covering the map's card. A 5-star win (`WILDCARD_STARS`) opens that place and every place on a lower row; opened
   places are saved in progress `w`, never as stars (open, not done). The game screen shows
-  "Wildcard try" and the allowed move count (`wildcard.needMoves_*`).
+  "Wildcard try" and the allowed move count (`wildcard.needMoves_*`). Once that many moves are made
+  without the 5-star win, the moves counter turns red (`limitRed`), bigger, with glowing edges and
+  a very slight pulse (`limit-pulse`; still with reduced motion).
 
 ## Special cells
 
