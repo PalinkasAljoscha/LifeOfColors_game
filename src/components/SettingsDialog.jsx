@@ -57,7 +57,6 @@ export default function SettingsDialog({ onClose }) {
                 )
               })}
             </div>
-            <p className="mt-2 text-xs font-sans font-semibold text-game-hint">{t('settings.trainingNote')}</p>
           </fieldset>
           {storageConsent() !== CONSENT_GRANTED && (
             <p className="mt-4 text-xs font-sans font-semibold text-game-hint">{t('settings.notSaved')}</p>

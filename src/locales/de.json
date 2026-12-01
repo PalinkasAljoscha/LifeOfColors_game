@@ -102,7 +102,6 @@
     "nbRulesHint": "Das Notizbuch zeigt von Anfang an alle Regeln des Puzzles.",
     "nbOff": "Kein Notizbuch",
     "nbOffHint": "Ohne Notizen spielen.",
-    "trainingNote": "Im Trainingsplan bleibt das Notizbuch immer wie gewohnt.",
     "notSaved": "Einstellungen gelten nur für diesen Besuch, außer du erlaubst das Speichern deines Fortschritts.",
     "close": "Schließen"
   },

@@ -102,7 +102,6 @@
     "nbRulesHint": "The notebook shows the puzzle's full rule set from the start.",
     "nbOff": "No notebook",
     "nbOffHint": "Play without notes.",
-    "trainingNote": "The training castle always keeps its notebook.",
     "notSaved": "Settings are kept for this visit only, unless you allow saving your progress.",
     "close": "Close"
   },
