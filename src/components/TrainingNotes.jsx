@@ -221,7 +221,8 @@ const reducedMotion = () => typeof window !== 'undefined' &&
  *  open: wanted open; a tap anywhere calls onClose (it then slides down). onShown(true | false):
  *  the page is on screen (from opening until it has slid down again). */
 // rules: instead of the notes, the puzzle's full rule set (engine/ruleClasses.js), with `title`.
-// onSettings (outside the training castle): a gear at the page's top right opens the settings.
+// onSettings (outside the training castle): a gear at the page's top right opens the settings
+// (the home screen's settings button: dark round, yellow gear).
 export default function NotebookOpen({ open, notes, look, onClose, onShown = () => {}, rules = null, title: label = null, onSettings = null }) {
   const { t } = useTranslation()
   const title = label ?? t('training.notes')
@@ -268,8 +269,8 @@ export default function NotebookOpen({ open, notes, look, onClose, onShown = () 
             <h2 className="text-3xl mb-3" style={{ fontFamily: HANDWRITING }}>{title}</h2>
             {onSettings && (
               <button onClick={(e) => { e.stopPropagation(); onSettings() }}
-                      className="w-9 h-9 -mr-1 shrink-0 rounded-full flex items-center justify-center active:scale-90 transition-transform"
-                      style={{ color: palette.noteInk, opacity: 0.7 }}
+                      className="w-9 h-9 -mr-1 shrink-0 rounded-full bg-game-panel border-2 border-white/15 text-game-score
+                                 flex items-center justify-center active:scale-90 transition-transform"
                       aria-haspopup="dialog" aria-label={t('settings.title')} title={t('settings.title')}>
                 <SettingsIcon />
               </button>
