@@ -11,7 +11,7 @@
     "loadError": "Les puzzles n'ont pas pu être chargés. Vérifie ta connexion et recharge la page.",
     "privacyBefore": "Pas de cookies. Progression enregistrée dans le navigateur (",
     "privacyLink": "activer/désactiver",
-    "privacyAfter": "). La télémétrie est collectée uniquement sans données identifiantes.",
+    "privacyAfter": "). La télémétrie est collectée uniquement sans données identifiantes. Les noms inscrits au classement sont publics.",
     "more": "Plus"
   },
   "game": {
@@ -182,5 +182,28 @@
     "learn": "Apprendre",
     "play": "Jouer",
     "skip": "Sauter des niveaux"
+  },
+  "leaderboard": {
+    "title": "Classement",
+    "offerTitle": "Tu es dans le top 10 !",
+    "how": "Chaque étoile vaut son niveau : une étoile du niveau 30 rapporte 30 points.",
+    "loading": "Chargement…",
+    "offline": "Le classement est injoignable pour le moment.",
+    "empty": "Aucun nom pour l'instant. Sois le premier !",
+    "noPoints": "Résous des puzzles après l'entraînement pour gagner des points.",
+    "youRank": "Toi ({{name}}) : place {{rank}}",
+    "youBeyond": "Toi ({{name}}) : après la place 100",
+    "wouldBe": "C'est la place {{rank}}",
+    "wouldBeyond": "Après la place 100 pour l'instant",
+    "points_one": "{{n}} point",
+    "points_other": "{{n}} points",
+    "namePlaceholder": "Ton nom",
+    "enter": "Inscrire",
+    "badName": "Lettres, chiffres et espaces uniquement, {{max}} au plus.",
+    "failed": "Ça n'a pas marché. Réessaie.",
+    "public": "Ton nom et tes points sont visibles par tous. Rien d'autre n'est enregistré.",
+    "keepHint": "Autorise l'enregistrement de ta progression pour garder ton inscription lors de tes prochaines visites.",
+    "notNow": "Pas maintenant",
+    "close": "Fermer"
   }
 }

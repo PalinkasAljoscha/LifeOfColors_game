@@ -206,3 +206,27 @@ test('notebook setting comes back in the next visit; unknown values are ignored'
   initProgress(odd)
   assert.equal(notebookMode(), NOTEBOOK_DEFAULT)
 })
+
+test('leaderboard row: kept for the visit, saved only with consent; solves counted, never stored', async () => {
+  const { leaderboardRow, setLeaderboardRow, solvesThisVisit, allCastleStars } = await import('../src/engine/progress.js')
+  resetProgressForTests()
+  const store = fakeStorage()
+  initProgress(store)
+  const key = '0123456789abcdef0123456789abcdef'
+  setLeaderboardRow({ key, name: 'Ada' })
+  assert.deepEqual(leaderboardRow(), { key, name: 'Ada' })
+  assert.equal((store.getItem(PROGRESS_KEY) ?? '').includes(key), false)      // no consent: not stored
+  recordSolved('a', 4, 3)
+  assert.equal(solvesThisVisit(), 1)
+  assert.equal(allCastleStars().get(3), 4)
+  setStorageConsent(CONSENT_GRANTED)
+  assert.deepEqual(JSON.parse(store.getItem(PROGRESS_KEY)).l, { k: key, n: 'Ada' })
+  // a new visit reads it back
+  resetProgressForTests()
+  initProgress(store)
+  assert.deepEqual(leaderboardRow(), { key, name: 'Ada' })
+  assert.equal(solvesThisVisit(), 0)
+  setLeaderboardRow(null)
+  assert.equal(leaderboardRow(), null)
+  assert.equal(JSON.parse(store.getItem(PROGRESS_KEY)).l, undefined)
+})

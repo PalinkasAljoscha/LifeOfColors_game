@@ -11,7 +11,7 @@
     "loadError": "The puzzles could not be loaded. Please check your connection and reload the page.",
     "privacyBefore": "No cookies. Progress is saved in your browser (",
     "privacyLink": "opt in/out",
-    "privacyAfter": "). Telemetry is collected only without identifying data.",
+    "privacyAfter": "). Telemetry is collected only without identifying data. Names you put on the leaderboard are public.",
     "more": "More"
   },
   "game": {
@@ -182,5 +182,28 @@
     "learn": "Learn how",
     "play": "Start playing",
     "skip": "Skip levels"
+  },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "offerTitle": "You made the top 10!",
+    "how": "Every star counts its level: a star from level 30 is worth 30 points.",
+    "loading": "Loading…",
+    "offline": "The leaderboard can't be reached right now.",
+    "empty": "No names yet. Be the first!",
+    "noPoints": "Solve puzzles beyond the training to earn points.",
+    "youRank": "You ({{name}}): place {{rank}}",
+    "youBeyond": "You ({{name}}): beyond place 100",
+    "wouldBe": "That's place {{rank}}",
+    "wouldBeyond": "Beyond place 100 for now",
+    "points_one": "{{n}} point",
+    "points_other": "{{n}} points",
+    "namePlaceholder": "Your name",
+    "enter": "Enter",
+    "badName": "Letters, digits and spaces only, up to {{max}}.",
+    "failed": "That didn't work. Please try again.",
+    "public": "Your name and points are shown to everyone. Nothing else is stored.",
+    "keepHint": "Allow saving your progress to keep your entry for your next visits.",
+    "notNow": "Not now",
+    "close": "Close"
   }
 }

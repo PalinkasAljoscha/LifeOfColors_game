@@ -79,6 +79,8 @@ let castleCounts = new Map()    // castle number -> stars collected there
 let history = []                // recently played ids, newest first (at most HISTORY_MAX)
 let opened = new Set()          // castles opened by a won wildcard
 let notebook = NOTEBOOK_DEFAULT // setting: the notebook outside the training castle (NOTEBOOK_MODES)
+let board = null                // the player's leaderboard row: { k: key, n: name } (engine/leaderboard.js), or null
+let solves = 0                  // puzzles solved this visit (never stored; the leaderboard's offer counts them)
 let needsSeed = false           // true after loading v1 progress (no castle counters yet)
 let version = 0                 // bumped on every change (useSyncExternalStore snapshot)
 const listeners = new Set()
@@ -98,10 +100,12 @@ function cleanHistory(ids) {
 
 const cleanOpened = (list) => new Set(list.filter((c) => Number.isInteger(c) && c >= 0))
 const cleanNotebook = (s) => (NOTEBOOK_MODES.includes(s?.nb) ? s.nb : null)
+const cleanBoard = (l) => (typeof l?.k === 'string' && /^[0-9a-f-]{20,64}$/.test(l.k) && typeof l.n === 'string' && l.n.length <= 40
+  ? { k: l.k, n: l.n } : null)
 
 /** { entries, castles, history, opened }: castles = Map, or null for v1 progress (no castle counters yet). */
 function parseStored(text) {
-  const empty = { entries: new Map(), castles: new Map(), history: [], opened: new Set(), notebook: null }
+  const empty = { entries: new Map(), castles: new Map(), history: [], opened: new Set(), notebook: null, board: null }
   try {
     const data = JSON.parse(text)
     if ((data?.v !== 1 && data?.v !== 2) || typeof data.p !== 'object' || data.p === null) return empty
@@ -109,12 +113,13 @@ function parseStored(text) {
     const history = Array.isArray(data.h) ? cleanHistory(data.h) : []
     const opened = Array.isArray(data.w) ? cleanOpened(data.w) : new Set()
     const notebook = cleanNotebook(data.s)
-    if (data.v === 1) return { entries, castles: null, history, opened, notebook }
+    const board = cleanBoard(data.l)
+    if (data.v === 1) return { entries, castles: null, history, opened, notebook, board }
     const c = typeof data.c === 'object' && data.c !== null ? data.c : {}
     const castles = new Map(Object.entries(c)
       .map(([k, v]) => [Number(k), v])
       .filter(([k, v]) => Number.isInteger(k) && k >= 0 && isCount(v)))
-    return { entries, castles, history, opened, notebook }
+    return { entries, castles, history, opened, notebook, board }
   } catch {
     return empty
   }
@@ -126,6 +131,7 @@ function persist() {
     if (history.length) data.h = history
     if (opened.size) data.w = [...opened].sort((a, b) => a - b)
     if (notebook !== NOTEBOOK_DEFAULT) data.s = { nb: notebook }
+    if (board) data.l = board
     write(PROGRESS_KEY, JSON.stringify(data))
   }
 }
@@ -141,13 +147,14 @@ export function initProgress(testStorage) {
   if (testStorage !== undefined) storageOverride = testStorage
   const c = read(STORAGE_CONSENT_KEY)
   consent = c === CONSENT_GRANTED || c === CONSENT_DENIED ? c : null
-  const stored = consent === CONSENT_GRANTED ? parseStored(read(PROGRESS_KEY)) : { entries: new Map(), castles: new Map(), history: [], opened: new Set(), notebook: null }
+  const stored = consent === CONSENT_GRANTED ? parseStored(read(PROGRESS_KEY)) : { entries: new Map(), castles: new Map(), history: [], opened: new Set(), notebook: null, board: null }
   if (consent !== CONSENT_GRANTED) remove(PROGRESS_KEY)    // never keep progress without consent
   for (const [id, v] of entries) stored.entries.set(id, merge(stored.entries.get(id), v))
   entries = stored.entries
   history = cleanHistory([...history, ...stored.history])  // this visit's plays are the newest
   opened = new Set([...stored.opened, ...opened])
   if (notebook === NOTEBOOK_DEFAULT && stored.notebook) notebook = stored.notebook   // a choice made this visit wins
+  if (!board && stored.board) board = stored.board                                   // a row made this visit wins
   if (stored.castles === null) {
     needsSeed = true                                       // v1: converted by seedCastleStars
   } else {
@@ -165,6 +172,8 @@ export function resetProgressForTests() {
   history = []
   opened = new Set()
   notebook = NOTEBOOK_DEFAULT
+  board = null
+  solves = 0
   needsSeed = false
   consent = null
   changed()
@@ -182,6 +191,31 @@ export function setNotebookMode(mode) {
   notebook = mode
   persist()
   changed()
+}
+
+// ---- leaderboard ----------------------------------------------------------------------------
+
+/** The player's leaderboard row { key, name }, or null (none entered, or lost). */
+export function leaderboardRow() {
+  return board ? { key: board.k, name: board.n } : null
+}
+
+/** Remember the player's leaderboard row (saved with the progress only with consent), or forget
+ *  it (null). */
+export function setLeaderboardRow(row) {
+  board = row ? cleanBoard({ k: row.key, n: row.name }) : null
+  persist()
+  changed()
+}
+
+/** Puzzles solved this visit (never stored). */
+export function solvesThisVisit() {
+  return solves
+}
+
+/** Every place's star counter (a copy): Map castle -> stars. */
+export function allCastleStars() {
+  return new Map(castleCounts)
 }
 
 // ---- consent --------------------------------------------------------------------------------
@@ -235,6 +269,7 @@ export function recordSolved(id, stars, castle = null) {
   const best = merge(prev, s)
   entries.set(id, best)
   const gained = Math.max(0, best - (previousBest ?? 0))
+  solves++
   if (gained > 0 && Number.isInteger(castle) && castle >= 0) {
     castleCounts.set(castle, (castleCounts.get(castle) ?? 0) + gained)
   }
