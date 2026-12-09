@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LANGUAGES } from '../i18n.js'
 import { palette } from '../theme.js'
@@ -9,9 +9,18 @@ import CastleMap from './CastleMap.jsx'
 import WildcardScroll from './WildcardScroll.jsx'
 import RulesDialog from './RulesDialog.jsx'
 import HistoryDialog, { HistoryIcon } from './HistoryDialog.jsx'
+import SettingsDialog, { SettingsIcon } from './SettingsDialog.jsx'
 import { ConsentBannerSpacer, ConsentDialog } from './ConsentBanner.jsx'
 import { useProgress } from '../hooks/useProgress.js'
-import { hasActivity } from '../engine/progress.js'
+import { hasActivity, allCastleStars, leaderboardRow, setLeaderboardRow, solvesThisVisit } from '../engine/progress.js'
+import LeaderboardDialog from './LeaderboardDialog.jsx'
+import { leaderboardReachable, fetchRank, submit } from '../leaderboard/api.js'
+import { afterOffer, freshOffers, mayOffer, pointsFor, shouldOffer } from '../engine/leaderboard.js'
+
+// The leaderboard's offer bookkeeping for this visit (memory only; rules: engine/leaderboard.js).
+// Each time the home screen (the map) shows: a player with a row has it brought up to date
+// silently; a player without one may get the board offered (shouldOffer), never during a game.
+let offers = freshOffers()
 
 const theme = activeTheme()
 // The theme's default look (first choice of every per-game choice: pumpkin, ghost, green candy).
@@ -45,8 +54,35 @@ export default function HomeScreen({ castleStates, graph, review = false, error,
   const { t, i18n } = useTranslation()
   const [showRules, setShowRules] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [showConsent, setShowConsent] = useState(false)
   const [showWildcards, setShowWildcards] = useState(false)
+  const [board, setBoard] = useState(null)     // the leaderboard pop-up: null | { offer }
+  const [lbOk, setLbOk] = useState(false)     // the leaderboard server answers (else no 🏆)
+  useEffect(() => { let live = true; leaderboardReachable().then((ok) => live && setLbOk(ok)); return () => { live = false } }, [])
+  const ready = Boolean(castleStates) && !review && lbOk
+  useEffect(() => {
+    if (!ready) return undefined
+    let live = true
+    const points = pointsFor(allCastleStars())
+    const row = leaderboardRow()
+    const solves = solvesThisVisit()
+    ;(async () => {
+      if (row) {
+        if (points > 0) {
+          const k = await submit(row.name, points, row.key)
+          if (k && k !== row.key) setLeaderboardRow({ key: k, name: row.name })
+        }
+        return
+      }
+      if (!mayOffer({ state: offers, solves, points, hasRow: false })) return
+      const rank = await fetchRank(points)
+      if (!live || !shouldOffer({ state: offers, solves, rank, hasRow: false })) return
+      offers = afterOffer(offers, solves, rank)
+      setBoard({ offer: true })
+    })()
+    return () => { live = false }
+  }, [ready])
   const wildcardLevels = useMemo(() => new Set(wildcards.map((w) => w.level)), [wildcards])
   useProgress()   // re-render when progress or the storage choice changes
 
@@ -76,11 +112,23 @@ export default function HomeScreen({ castleStates, graph, review = false, error,
                 </button>
               ))}
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5 min-[380px]:gap-2">
+            {ready && (
+              <button
+                onClick={() => setBoard({ offer: false })}
+                className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 rounded-full bg-game-panel border-2 border-white/15 text-lg flex items-center
+                           justify-center active:scale-90 transition-transform"
+                aria-haspopup="dialog"
+                aria-label={t('leaderboard.title')}
+                title={t('leaderboard.title')}
+              >
+                <span aria-hidden="true">🏆</span>
+              </button>
+            )}
             {castleStates && (
               <button
                 onClick={() => setShowHistory(true)}
-                className="w-9 h-9 rounded-full bg-game-panel border-2 border-white/15 text-game-score flex items-center
+                className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 rounded-full bg-game-panel border-2 border-white/15 text-game-score flex items-center
                            justify-center active:scale-90 transition-transform"
                 aria-haspopup="dialog"
                 aria-label={t('history.title')}
@@ -90,8 +138,18 @@ export default function HomeScreen({ castleStates, graph, review = false, error,
               </button>
             )}
             <button
+              onClick={() => setShowSettings(true)}
+              className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 rounded-full bg-game-panel border-2 border-white/15 text-game-score flex items-center
+                         justify-center active:scale-90 transition-transform"
+              aria-haspopup="dialog"
+              aria-label={t('settings.title')}
+              title={t('settings.title')}
+            >
+              <SettingsIcon />
+            </button>
+            <button
               onClick={() => setShowRules(true)}
-              className="w-9 h-9 rounded-full bg-game-panel border-2 border-white/15 text-lg font-black text-game-score
+              className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 rounded-full bg-game-panel border-2 border-white/15 text-lg font-black text-game-score
                          active:scale-90 transition-transform"
               aria-haspopup="dialog"
               aria-label={t('rules.title')}
@@ -126,10 +184,12 @@ export default function HomeScreen({ castleStates, graph, review = false, error,
           {t('home.privacyAfter')}
         </footer>
         {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
+        {board && <LeaderboardDialog points={pointsFor(allCastleStars())} offer={board.offer} onClose={() => setBoard(null)} />}
         {showHistory && (
           <HistoryDialog recent={recent()} onPlay={(inst) => { setShowHistory(false); onPlayRecent(inst) }}
                          onClose={() => setShowHistory(false)} />
         )}
+        {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
         {showConsent && <ConsentDialog onClose={() => setShowConsent(false)} />}
         {showWildcards && wildcards.length > 0 && (
           <WildcardScroll wildcards={wildcards} onClose={() => setShowWildcards(false)}

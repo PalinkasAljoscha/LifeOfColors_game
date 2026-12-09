@@ -11,10 +11,11 @@
     "loadError": "Die Puzzles konnten nicht geladen werden. Bitte prüfe deine Verbindung und lade die Seite neu.",
     "privacyBefore": "Keine Cookies. Fortschritt wird im Browser gespeichert (",
     "privacyLink": "ein-/ausschalten",
-    "privacyAfter": "). Telemetrie wird nur ohne identifizierende Daten erhoben.",
+    "privacyAfter": "). Telemetrie wird nur ohne identifizierende Daten erhoben. Namen in der Bestenliste sind öffentlich.",
     "more": "Mehr"
   },
   "game": {
+    "notebookOptions": "Notizbuch-Optionen",
     "retry": "Von vorn",
     "back": "Zurück",
     "home": "Start",
@@ -93,9 +94,23 @@
     "p4": "Experimentiere einfach und starte jederzeit neu mit „{{retry}}“. Auch nach einem Erfolg kannst du es nochmal versuchen, um mit weniger Zügen mehr Sterne zu holen.",
     "close": "Los geht's"
   },
+  "settings": {
+    "title": "Einstellungen",
+    "notebook": "Notizbuch",
+    "nbObservations": "Beobachtungen notieren",
+    "nbObservationsHint": "Das Notizbuch füllt sich mit jeder Regel, die du wirken siehst.",
+    "nbRules": "Alle Regeln zeigen",
+    "nbRulesHint": "Das Notizbuch zeigt von Anfang an alle Regeln des Puzzles.",
+    "nbOff": "Kein Notizbuch",
+    "nbOffHint": "Ohne Notizen spielen.",
+    "notSaved": "Einstellungen gelten nur für diesen Besuch, außer du erlaubst das Speichern deines Fortschritts.",
+    "close": "Schließen"
+  },
   "training": {
     "notes": "Beobachtungen",
-    "nothing": "keine farbigen Nachbarn"
+    "nothing": "keine farbigen Nachbarn",
+    "rules": "Regeln",
+    "atLeast": "{{count}} oder mehr"
   },
   "sites": {
     "castle": "Burg",
@@ -167,5 +182,28 @@
     "learn": "Lerne wie",
     "play": "Leg los",
     "skip": "Level überspringen"
+  },
+  "leaderboard": {
+    "title": "Bestenliste",
+    "offerTitle": "Du bist in den Top 10!",
+    "how": "Jeder Stern zählt so viel wie sein Level: ein Stern aus Level 30 bringt 30 Punkte.",
+    "loading": "Lädt…",
+    "offline": "Die Bestenliste ist gerade nicht erreichbar.",
+    "empty": "Noch keine Namen. Trag dich als Erstes ein!",
+    "noPoints": "Löse Puzzles nach dem Training, um Punkte zu sammeln.",
+    "youRank": "Du ({{name}}): Platz {{rank}}",
+    "youBeyond": "Du ({{name}}): hinter Platz 100",
+    "wouldBe": "Das ist Platz {{rank}}",
+    "wouldBeyond": "Noch hinter Platz 100",
+    "points_one": "{{n}} Punkt",
+    "points_other": "{{n}} Punkte",
+    "namePlaceholder": "Dein Name",
+    "enter": "Eintragen",
+    "badName": "Nur Buchstaben, Ziffern und Leerzeichen, höchstens {{max}}.",
+    "failed": "Das hat nicht geklappt. Bitte versuch es nochmal.",
+    "public": "Dein Name und deine Punkte sind für alle sichtbar. Sonst wird nichts gespeichert.",
+    "keepHint": "Erlaube das Speichern deines Fortschritts, damit dein Eintrag auch bei den nächsten Besuchen dir gehört.",
+    "notNow": "Jetzt nicht",
+    "close": "Schließen"
   }
 }

@@ -8,18 +8,21 @@ import NotebookOpen, { NotebookPeek } from './TrainingNotes.jsx'
 import NoteFlight from './NoteFlight.jsx'
 import TrainingIntro, { INTRO_STEPS } from './TrainingIntro.jsx'
 import { markSolved } from '../engine/catalog.js'
-import { castleStars, progressTotals, recordWildcard } from '../engine/progress.js'
+import { castleStars, progressTotals, recordWildcard, notebookMode } from '../engine/progress.js'
+import { ruleClasses } from '../engine/ruleClasses.js'
+import { palette } from '../theme.js'
+import { useProgress } from '../hooks/useProgress.js'
+import SettingsDialog from './SettingsDialog.jsx'
 import { WILDCARD_STARS } from '../wildcards.js'
 import { UNLOCK_STARS } from '../config.js'
 import { siteFor } from '../sites.js'
 import { minMovesOf, starsForWin } from '../engine/stars.js'
-import { drawLook, themedKey } from '../themes.js'
+import { puzzleLook, themedKey } from '../themes.js'
 import { specials } from '../engine/engine.js'
 import { SpecialCallout, IntroTicker, INTRO_MARKS, BoomOverlay, EXPLOSION_MS } from './SpecialOverlays.jsx'
 import { GOAL_INTRO_LEVELS, GOAL_INTRO_MS } from '../config.js'
 import { INTRO_MS, addObservation, observation } from '../engine/training.js'
 import * as telemetry from '../telemetry/telemetry.js'
-import { SpecialTile, isSpecial } from './LevelScreen.jsx'
 
 // The goal colour as the board draws it in this game's look: its emoji, or a small colour square.
 
@@ -47,6 +50,18 @@ import { SpecialTile, isSpecial } from './LevelScreen.jsx'
 // off: the explosion (the whole screen shakes, EXPLOSION_MS), then the rubble with a Retry button --
 // the same as the Retry button on top (moves reset; telemetry: the triggering tap was a click that
 // changed nothing, the Retry a restart).
+// Notebook in the other places (not the training castle), by the setting (engine/progress.js
+// notebookMode, components/SettingsDialog.jsx; also opened from the gear on the open notebook,
+// and a change there applies at once):
+//   'observations'  the same notebook at the bottom of the screen; every observed transformation
+//                   is noted silently (no note animation)
+//   'rules'         the notebook shows the puzzle's full rule set (engine/ruleClasses.js); a
+//                   puzzle without matching rule classes falls back to 'observations'
+//   'off'           no notebook; the board takes the space
+// The training castle always keeps its notebook with the note animation.
+
+const LIMIT_FLASH_MS = 900    // wildcard try: the red flash over the board when the allowed moves are used up (index.css limitFlash)
+
 const TAP_CALLOUT_MS = 3500
 const BOMB_WARN_MS = 2000
 
@@ -78,10 +93,32 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   const [showRules, setShowRules] = useState(false)
   const winTimer = useRef(null)
   const minMoves = minMovesOf(instance)          // null if the catalog has no value for it
-  // The theme's per-game choices (objects, candy colour), drawn when this screen opens: Retry
-  // keeps them; leaving and opening a game again (even the same one) draws anew.
-  const [look] = useState(() => drawLook())
-  const [notes, setNotes] = useState([])         // training: observed transformations, in order
+  // a wildcard try passes only at the minimum: once that many moves are made without the 5-star
+  // win, the moves counter turns red (an exact win at the minimum sets the result in the same tap)
+  const limitReached = wildcard !== null && minMoves !== null && moves >= minMoves && result?.stars !== WILDCARD_STARS
+  // ... and at that moment a short, faint red flash over the board (LIMIT_FLASH_MS; again after a
+  // Retry): the try cannot pass any more
+  const [limitFlash, setLimitFlash] = useState(0)     // > 0: the flash is showing (a new key each time)
+  useEffect(() => {
+    if (!limitReached) return undefined
+    setLimitFlash((k) => k + 1)
+    const id = setTimeout(() => setLimitFlash(0), LIMIT_FLASH_MS)
+    return () => { clearTimeout(id); setLimitFlash(0) }
+  }, [limitReached])
+  // The theme's per-game choices (objects, candy colour): random, but fixed per puzzle -- the same
+  // puzzle always looks the same (themes.js puzzleLook).
+  const [look] = useState(() => puzzleLook(instance.id))
+  const [notes, setNotes] = useState([])         // observed transformations, in order
+  useProgress()                                // re-render when the setting changes
+  const [allRules] = useState(() => (training ? null : ruleClasses(instance)))
+  const setting = training ? 'training' : notebookMode()
+  const mode = setting === 'rules' && !allRules ? 'observations' : setting
+  const notebook = mode !== 'off'
+  const rules = mode === 'rules' ? allRules : null
+  const [showSettings, setShowSettings] = useState(false)
+  // the notebook switched off from the settings while open: it closes (and stays closed if switched back)
+  useEffect(() => { if (!notebook) { setNotesOpen(false); setNotesShown(false) } }, [notebook])
+  const notebookTitle = rules ? t('training.rules') : null
   const [notesOpen, setNotesOpen] = useState(false)   // training: the notebook is open (tapped)
   const [notesShown, setNotesShown] = useState(false) // ... and its page is on screen (incl. sliding down)
   const [flights, setFlights] = useState([])          // training: note animations to play, in order
@@ -201,10 +238,13 @@ export default function GameScreen({ instance, place, training = null, pick, onP
     if (changed) {
       movesRef.current += 1
       setMoves(movesRef.current)
-      if (training) {
+      const obs = observation(rule, color)
+      if (!training) {
+        // other places: noted silently, no animation
+        setNotes((prev) => addObservation(prev, obs).notes)
+      } else {
         // Only a NEW transformation is taken down (note animation, then into the notebook); a known
         // one shows nothing.
-        const obs = observation(rule, color)
         const added = addObservation(pendingRef.current, obs)
         if (added.isNew) {
           pendingRef.current = added.notes
@@ -294,30 +334,48 @@ export default function GameScreen({ instance, place, training = null, pick, onP
       <div className="mx-auto w-full max-w-md flex justify-between items-baseline gap-3 mt-3 px-1 text-sm font-sans font-bold">
         <span className="min-w-0 flex items-center gap-1.5">
           {/* Puzzle name (the factory finds the puzzle by it), with its tile colour from the level grid. */}
-          {instance.name_color && (isSpecial(instance) ? (
-            <span className="relative w-5 h-3.5 shrink-0" aria-hidden="true"><SpecialTile color={instance.name_color} /></span>
-          ) : (
+          {instance.name_color && (
             <span
               className="w-3.5 h-3.5 rounded-sm ring-1 ring-inset ring-white/25 shrink-0"
               style={{ background: instance.name_color }}
               aria-hidden="true"
             />
-          ))}
+          )}
           <span className="truncate select-all text-white/90">{instance.name ?? instance.id}</span>
         </span>
-        {/* Moves counter (the best-known move count is shown in the win dialog only). */}
-        <span className="shrink-0 text-game-score">{t('game.moves', { count: moves })}</span>
+        {/* Moves counter (the best-known move count is shown in the win dialog only). A wildcard
+            try whose allowed moves are used up without the win: red, bigger, glowing edges, very
+            slightly pulsing (still with reduced motion). */}
+        {limitReached
+          ? (
+            <span className="shrink-0 text-lg leading-none limit-pulse" role="status"
+                  style={{ color: palette.limitRed, textShadow: `0 0 3px ${palette.limitRed}, 0 0 9px ${palette.limitRed}` }}>
+              {t('game.moves', { count: moves })}
+            </span>
+          )
+          : <span className="shrink-0 text-game-score">{t('game.moves', { count: moves })}</span>}
       </div>
 
       {/* training: the free space goes above the board and into the notebook below it (up to its
           maximum height), so the notebook starts right at the board's lower edge and reaches the
           screen bottom (the board box has the board's aspect ratio) */}
-      {training && <div className="flex-1 min-h-0" aria-hidden="true" />}
-      <div ref={boardBoxRef} className={training ? 'min-h-0 mt-2 relative w-full shrink' : 'flex-1 min-h-0 mt-2 relative'}
-           style={training ? { aspectRatio: `${boardSize.width} / ${boardSize.height}`, maxWidth: '100%' } : undefined}>
+      {notebook && <div className="flex-1 min-h-0" aria-hidden="true" />}
+      <div ref={boardBoxRef} className={notebook ? 'min-h-0 mt-2 relative w-full shrink' : 'flex-1 min-h-0 mt-2 relative'}
+           style={notebook ? { aspectRatio: `${boardSize.width} / ${boardSize.height}`, maxWidth: '100%' } : undefined}>
         <Board key={round} instance={instance} look={look} training={training !== null}
                goalIntro={goalIntro} onClick={onClick} onWon={onWon}
                onSpecialTap={onSpecialTap} onBoom={onBoom} />
+        {/* wildcard try: the allowed moves used up -- a short red flash over the board itself (the
+            box can be larger than the board: the board's size from container units) */}
+        {limitFlash > 0 && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ containerType: 'size' }}
+               aria-hidden="true">
+            <div key={limitFlash} className="limit-flash rounded-lg"
+                 style={{ background: palette.limitRed,
+                          width: `min(100cqw, 100cqh * ${boardSize.width / boardSize.height})`,
+                          height: `min(100cqh, 100cqw * ${boardSize.height / boardSize.width})` }} />
+          </div>
+        )}
         {/* special cells: callouts at a cell, and the bomb's explosion / rubble (with its Retry) */}
         {callout && !boom && (
           <SpecialCallout key={`callout-${callout.key}`} boardRef={boardBoxRef} instance={instance} at={callout.at}
@@ -344,9 +402,18 @@ export default function GameScreen({ instance, place, training = null, pick, onP
         )}
       </div>
 
-      {/* training: the notebook peeking in right below the board (no goal / rules line any more), and opened */}
-      {training && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} />}
-      {training && <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown} />}
+      {/* the notebook peeking in right below the board (no goal / rules line any more), and opened */}
+      {notebook && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} title={notebookTitle} />}
+      {notebook && <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown}
+                                 rules={rules} title={notebookTitle} onSettings={training ? null : () => setShowSettings(true)} />}
+      {/* no notebook: just a small note at the bottom that opens the notebook settings */}
+      {!notebook && (
+        <button onClick={() => setShowSettings(true)}
+                className="mx-auto mt-2 mb-1 text-xs font-sans font-semibold text-game-silver underline underline-offset-2">
+          {t('game.notebookOptions')}
+        </button>
+      )}
+      {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
 
       {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
       {won && (

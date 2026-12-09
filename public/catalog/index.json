@@ -1,7 +1,12 @@
 {
  "schema_version": "1.1",
+<<<<<<< HEAD
  "catalog_version": "20261203-7f1753a2",
  "generated_at": "2026-12-03T21:57:59+00:00",
+=======
+ "catalog_version": "20261130-847eb28e",
+ "generated_at": "2026-11-30T11:38:26+00:00",
+>>>>>>> 785f3fd4b7383bde32e184f8cd57f89df54d42f6
  "features": [
   "core",
   "special-blocked",

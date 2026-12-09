@@ -126,3 +126,14 @@ test('sorcerer: crown goal, stone on uncoloured, every object drawn, two differe
   assert.ok(seen.has('drawn:potion') && seen.has('🧙') && seen.has('🧌'))
   assert.equal(activeThemeName('?theme=sorcerer'), 'sorcerer')
 })
+
+test('puzzleLook: random per puzzle, but the same puzzle always gets the same look', async () => {
+  const { puzzleLook } = await import('../src/themes.js')
+  for (const name of Object.keys(THEMES)) {
+    const t = THEMES[name]
+    assert.deepEqual(puzzleLook('abc123', t), puzzleLook('abc123', t), `${name}: same id, same look`)
+  }
+  const t = THEMES[ACTIVE_THEME]
+  const looks = new Set(Array.from({ length: 30 }, (_, i) => JSON.stringify(puzzleLook(`p${i}`, t))))
+  if (Object.values(t.cells).some((c) => Array.isArray(c.emoji) && c.emoji.length > 1)) assert.ok(looks.size > 1, 'different puzzles differ')
+})

@@ -38,6 +38,7 @@
 //   tagline     i18n key of a short line under the title on the homepage, or null
 //   decorations homepage decorations ('halloween' -> components/ThemeDecorations.jsx), or null
 
+import { seededRandom } from './workshops.js'
 export const ACTIVE_THEME = 'sorcerer'
 
 // Halloween objects for the orange / blue cells (first two = the default look: pumpkin, ghost).
@@ -157,6 +158,11 @@ export function drawLook(theme = activeTheme(), random = Math.random) {
       emojiColor: colour, emojiGlow: cell.emojiGlow ?? null }
   }
   return look
+}
+
+/** A puzzle's look: drawn at random once, but the same for that puzzle (id) every time it opens. */
+export function puzzleLook(id, theme = activeTheme()) {
+  return drawLook(theme, seededRandom(`look:${id}`))
 }
 
 /** The look outside a game (homepage, rules): the first choice of everything. */

@@ -284,6 +284,21 @@
       "minimum": 1,
       "description": "Not hashed. Publication order (1 = first published); never changed."
     },
+    "rule_classes": {
+      "type": "array",
+      "description": "Not hashed, optional (2026-11-30). The rule written out by its neighborhood classes, in class order: the allowed numbers of orange / blue / green neighbors ([min, max], max null = no upper bound) and the field's new state ('X' = unchanged). The engine plays rule.table only; the app's notebook shows the classes in the 'full rule set' setting, and only when they partition the 165 count triples and match rule.table (src/engine/ruleClasses.js; the factory's export checks the same).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["O", "B", "G", "to"],
+        "properties": {
+          "O": { "$ref": "#/$defs/countRange" },
+          "B": { "$ref": "#/$defs/countRange" },
+          "G": { "$ref": "#/$defs/countRange" },
+          "to": { "enum": ["U", "O", "B", "G", "X"] }
+        }
+      }
+    },
     "retired": {
       "type": "boolean",
       "description": "Kept so telemetry stays interpretable, but hidden by the app."
@@ -298,6 +313,15 @@
     }
   },
   "$defs": {
+    "countRange": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        { "type": "integer", "minimum": 0, "maximum": 8 },
+        { "type": ["integer", "null"], "minimum": 0, "maximum": 8 }
+      ]
+    },
     "cell": {
       "type": "array",
       "items": {

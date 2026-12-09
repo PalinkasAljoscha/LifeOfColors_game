@@ -53,7 +53,11 @@ export const palette = {
   noteFrame:     '#a8946a',    // thin frame around each noted transformation
   noteGlow:      '#ffffff',    // note animation: strong highlight of the neighbours (drawn at 42 %)
   noteRing:      '#ffffff',    // note animation: ring around each neighbour object
-  bookCover:     '#7a2e2a',    // notebook cover (and the top edge of its open page)
+  bookCover:     '#2a2b36',    // notebook cover (and the top edge of its open page): the 📓 emoji's
+                               //   dark composition-book cover, close to the game's navy so it stays quiet
+  bookLabel:     '#8f8d88',    // the cover's label (a muted grey: low contrast on the cover) ...
+  bookLabelInk:  '#23242d',    // ... and its handwriting
+  bookRingDim:   '#6b6e78',    // the closed notebook's spiral rings (the open page keeps bookRing)
   bookRing:      '#c9ccd3',    // spiral binding rings
   bookHole:      '#1a1a2e',    // holes punched for the rings
 
@@ -79,7 +83,7 @@ export const palette = {
   bombBorder:      '#6b2f2f',
   mirrorLink:      '#8fe3ff',   // frame around both mirror cells, their tint and the line between them
   mirrorGlint:     '#ffffff',   // the diagonal glints of the mirror sheen (drawn translucent)
-  specialTileEdge: '#ffffff',   // castle grid: wavy border of a special-cell puzzle's tile
+  limitRed:        '#ff4d4d',   // wildcard try: the moves counter once the allowed moves are used up
   boomRed:         '#e8341c',   // explosion (cartoon starburst, three layers)
   boomOrange:      '#ff8a1f',
   boomYellow:      '#ffe23d',

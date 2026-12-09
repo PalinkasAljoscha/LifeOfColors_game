@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Emoji } from './Emoji.jsx'
 import { palette } from '../theme.js'
 import { NOTE_MAX_REPEAT as MAX_REPEAT } from '../engine/training.js'
+import { countLabel } from '../engine/ruleClasses.js'
+import { SettingsIcon } from './SettingsDialog.jsx'
 
 // Training castle: a notebook with every transformation the player has observed in this puzzle
 // (src/engine/training.js observation): the coloured neighbours of the changed cell -> its new
@@ -21,7 +23,8 @@ import { NOTE_MAX_REPEAT as MAX_REPEAT } from '../engine/training.js'
 export const HANDWRITING = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive'
 const SLIDE_MS = 300   // the open page sliding up / down
 const RINGS = 11       // spiral rings along the top edge
-const LABEL_FONT = '1.95rem'  // the closed notebook's title label (scaled down only if too wide)
+const SMALL_RINGS = 8  // ... of the closed notebook
+const LABEL_FONT = '1.35rem'  // the closed notebook's title label (scaled down only if too wide)
 const LABEL_SHARE = 0.92      // ... to at most this share of the cover's width
 
 /** One cell state as this game's look draws it: its emoji, or a small colour square. */
@@ -81,6 +84,58 @@ export function Transformation({ obs, look }) {
   )
 }
 
+// "Several": an object stacked three times, a little shifted (back ones fainter), with its count
+// ("1+", "2+") on a small tag -- an at-least count in the full rule set.
+const TAG_INK = 0.7   // the tag's number: as strong as the card's + and → (opacity-70)
+const STACK = [[0.42, -0.02, 0.45], [0.21, 0.09, 0.75], [0, 0.2, 1]]   // [x em, y em, opacity], back to front
+function Several({ state, label, look }) {
+  const { t } = useTranslation()
+  return (
+    <span className="relative inline-block w-[1.75em] h-[1.45em] shrink-0" role="img"
+          aria-label={t('training.atLeast', { count: label })} title={t('training.atLeast', { count: label })}>
+      {STACK.map(([x, y, op], i) => (
+        <span key={i} className="absolute left-0 top-0 inline-flex" aria-hidden="true"
+              style={{ transform: `translate(${x}em, ${y}em)`, opacity: op }}>
+          <CellToken state={state} look={look} />
+        </span>
+      ))}
+      <span className="absolute -right-[0.2em] -bottom-[0.15em] rounded-md border px-[0.22em] text-[0.5em] leading-tight font-black"
+            style={{ background: palette.notePaper, borderColor: palette.noteFrame, color: palette.noteInk }} aria-hidden="true">
+        <span style={{ opacity: TAG_INK }}>{label}</span>
+      </span>
+    </span>
+  )
+}
+
+/** One rule class of the full rule set (engine/ruleClasses.js), written like a note: the
+ *  neighbors it needs (an exact number as that many objects, an at-least count as a stack of
+ *  the object with "2+" on it) -> the new state. */
+export function RuleCard({ cls, look }) {
+  const { t } = useTranslation()
+  const groups = ['O', 'B', 'G'].map((s) => [s, countLabel(cls[s])]).filter(([, c]) => c !== null)
+  return (
+    <span className="flex items-center gap-1 rounded-md border-2 px-1.5 py-1 text-[1.6rem] leading-none font-sans font-bold"
+          style={{ borderColor: palette.noteFrame, color: palette.noteInk }}>
+      {groups.length === 0
+        ? <span className="px-0.5 opacity-80" title={t('training.nothing')} aria-label={t('training.nothing')} role="img">∅</span>
+        : groups.map(([s, c], i) => (
+          <span key={s} className="flex items-center gap-1">
+            {i > 0 && <span className="opacity-70">+</span>}
+            {'exact' in c
+              ? (
+                <span className="whitespace-nowrap inline-flex items-center gap-[0.2em]">
+                  {Array.from({ length: c.exact }, (_, k) => <CellToken key={k} state={s} look={look} />)}
+                </span>
+              )
+              : <Several state={s} label={c.label} look={look} />}
+          </span>
+        ))}
+      <span className="opacity-70 px-0.5">→</span>
+      <CellToken state={cls.to} look={look} />
+    </span>
+  )
+}
+
 /** One note: the transformation in a 2px frame, 1.6x the normal text (as in the notebook). */
 export const NoteCard = forwardRef(function NoteCard({ obs, look, className = '', style = null }, ref) {
   return (
@@ -93,15 +148,16 @@ export const NoteCard = forwardRef(function NoteCard({ obs, look, className = ''
 })
 
 // Spiral binding: a row of metal rings over the top edge (of the cover or the open page).
-function Spiral() {
+// small: the closed notebook (30 % smaller than the open page): fewer rings, closer to the edges
+function Spiral({ small = false }) {
   return (
-    <span className="absolute inset-x-4 -top-2 flex justify-between pointer-events-none" aria-hidden="true">
-      {Array.from({ length: RINGS }, (_, i) => (
+    <span className={`absolute ${small ? 'inset-x-3' : 'inset-x-4'} -top-2 flex justify-between pointer-events-none`} aria-hidden="true">
+      {Array.from({ length: small ? SMALL_RINGS : RINGS }, (_, i) => (
         <span key={i} className="relative w-2.5 h-5">
           {/* the punched hole, then the ring over it */}
           <span className="absolute left-0.5 bottom-0.5 w-1.5 h-1.5 rounded-full" style={{ background: palette.bookHole }} />
           <span className="absolute inset-x-0 top-0 h-4 rounded-full border-[3px]"
-                style={{ borderColor: palette.bookRing, borderBottomColor: 'transparent' }} />
+                style={{ borderColor: small ? palette.bookRingDim : palette.bookRing, borderBottomColor: 'transparent' }} />
         </span>
       ))}
     </span>
@@ -111,9 +167,10 @@ function Spiral() {
 /** The top of the closed notebook, right below the board in training. It fills the free space
  *  down to the screen bottom (between a minimum and a maximum height); the rest of the notebook
  *  is "below the screen". The ref is the button (the note animation drops new notes onto it). */
-export const NotebookPeek = forwardRef(function NotebookPeek({ onOpen, bump = 0, hidden = false }, ref) {
+// title: the label (default "Observations"; the full rule set says "Rules").
+export const NotebookPeek = forwardRef(function NotebookPeek({ onOpen, bump = 0, hidden = false, title: label = null }, ref) {
   const { t } = useTranslation()
-  const title = t('training.notes')
+  const title = label ?? t('training.notes')
   const labelRef = useRef(null)
   const [fit, setFit] = useState(1)   // label font scale (<= 1), so a long title still fits the cover
   const fitRef = useRef(1)
@@ -138,16 +195,16 @@ export const NotebookPeek = forwardRef(function NotebookPeek({ onOpen, bump = 0,
     // hidden: the notebook is open (NotebookOpen) -- the closed one is not shown meanwhile, so it
     // looks like this notebook opened (its place in the layout stays)
     <div style={{ visibility: hidden ? 'hidden' : 'visible' }}
-         className="mx-auto w-full max-w-md -mb-3 grow-[4] basis-0 min-h-[5.5rem] max-h-[13rem] overflow-hidden flex justify-center pt-3">
+         className="mx-auto w-full max-w-md -mb-3 grow-[4] basis-0 min-h-[4rem] max-h-[9rem] overflow-hidden flex justify-center pt-3">
       <button ref={ref} onClick={onOpen} aria-label={title} title={title}
-              className="w-80 max-w-[85%] h-[14rem] active:translate-y-0.5 transition-transform">
+              className="w-56 max-w-[60%] h-[10rem] active:translate-y-0.5 transition-transform">
         <span key={bump} className={`relative block w-full h-full rounded-t-xl shadow-2xl ${bump ? 'book-bump' : ''}`}
               style={{ background: palette.bookCover }}>
-          <Spiral />
+          <Spiral small />
           {/* the label with the title, nearly as wide as the cover */}
           <span ref={labelRef}
-                className="absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap rounded-md px-[0.6em] py-[0.15em] leading-tight"
-                style={{ background: palette.notePaper, color: palette.noteInk, fontFamily: HANDWRITING,
+                className="absolute left-1/2 top-4 -translate-x-1/2 whitespace-nowrap rounded-md px-[0.6em] py-[0.15em] leading-tight"
+                style={{ background: palette.bookLabel, color: palette.bookLabelInk, fontFamily: HANDWRITING,
                          fontSize: `calc(${LABEL_FONT} * ${fit})` }}>
             {title}
           </span>
@@ -163,8 +220,11 @@ const reducedMotion = () => typeof window !== 'undefined' &&
 /** The open notebook: a page sliding up from the bottom of the screen with every note.
  *  open: wanted open; a tap anywhere calls onClose (it then slides down). onShown(true | false):
  *  the page is on screen (from opening until it has slid down again). */
-export default function NotebookOpen({ open, notes, look, onClose, onShown = () => {} }) {
+// rules: instead of the notes, the puzzle's full rule set (engine/ruleClasses.js), with `title`.
+// onSettings (outside the training castle): a gear at the page's top right opens the settings.
+export default function NotebookOpen({ open, notes, look, onClose, onShown = () => {}, rules = null, title: label = null, onSettings = null }) {
   const { t } = useTranslation()
+  const title = label ?? t('training.notes')
   const [shown, setShown] = useState(open)
   const pageRef = useRef(null)
   const backRef = useRef(null)
@@ -193,7 +253,7 @@ export default function NotebookOpen({ open, notes, look, onClose, onShown = () 
   if (!shown) return null
   return createPortal(
     <div className="fixed inset-0 z-40 flex items-end justify-center" onClick={onClose} role="dialog"
-         aria-label={t('training.notes')}>
+         aria-label={title}>
       <div ref={backRef} className="absolute inset-0 bg-black/50" />
       <div ref={pageRef} className="relative w-full max-w-md mx-3 rounded-t-xl shadow-2xl"
            style={{ background: palette.notePaper, color: palette.noteInk, borderTop: `10px solid ${palette.bookCover}` }}>
@@ -201,11 +261,27 @@ export default function NotebookOpen({ open, notes, look, onClose, onShown = () 
         {/* the page scrolls inside, so the spiral rings above it stay visible */}
         {/* bottom padding: about half a note's height stays free below the last row, above the
             phone's home-indicator area (safe-area inset; the app uses viewport-fit=cover) */}
-        <div className="pt-5 px-4 max-h-[75dvh] overflow-y-auto"
+        {/* min height: even an empty notebook opens over at least a quarter of the screen */}
+        <div className="pt-5 px-4 min-h-[25dvh] max-h-[75dvh] overflow-y-auto"
              style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
-          <h2 className="text-3xl mb-3" style={{ fontFamily: HANDWRITING }}>{t('training.notes')}</h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-3xl mb-3" style={{ fontFamily: HANDWRITING }}>{title}</h2>
+            {onSettings && (
+              <button onClick={(e) => { e.stopPropagation(); onSettings() }}
+                      className="w-9 h-9 -mr-1 shrink-0 rounded-full flex items-center justify-center active:scale-90 transition-transform"
+                      style={{ color: palette.noteInk, opacity: 0.7 }}
+                      aria-haspopup="dialog" aria-label={t('settings.title')} title={t('settings.title')}>
+                <SettingsIcon />
+              </button>
+            )}
+          </div>
+          {rules && (
+            <ul className="flex flex-wrap items-start gap-1.5">
+              {rules.map((cls) => <li key={cls.key}><RuleCard cls={cls} look={look} /></li>)}
+            </ul>
+          )}
           {/* no notes yet: just the empty page */}
-          {notes.length > 0 && (
+          {!rules && notes.length > 0 && (
             <ul className="flex flex-wrap items-start gap-1.5">
               {notes.map((obs) => <li key={obs.key}><NoteCard obs={obs} look={look} /></li>)}
             </ul>

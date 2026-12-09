@@ -266,6 +266,16 @@ body {
 /* the training castle's "Completed" stamp (LevelScreen.jsx CompletedStamp): it lands, a little
    thump, on the title's lower edge -- centred on it (translate), tilted (--tilt) */
 .stamp-in { transform: translate(-50%, -50%) rotate(var(--tilt)); animation: stamp-in 420ms cubic-bezier(.3, 1.6, .5, 1) 250ms both; }
+/* wildcard try: the moves counter once the allowed moves are used up -- very slightly pulsing */
+@keyframes limitPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.limit-pulse { display: inline-block; animation: limitPulse 1.6s ease-in-out infinite; }
+.limit-flash { opacity: 0; animation: limitFlash 0.9s ease-out both; }
+@keyframes limitFlash { 0% { opacity: 0; } 25% { opacity: 0.28; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .limit-pulse { animation: none; }
+  .limit-flash { animation: none; opacity: 0.2; }   /* a still tint for the same short time */
+}
+
 @keyframes stamp-in {
   0%   { opacity: 0; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(2.2); }
   60%  { opacity: 0.95; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(0.94); }

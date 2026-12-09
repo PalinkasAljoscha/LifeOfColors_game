@@ -15,7 +15,7 @@ import { SIGN_FONT } from './TrainingGround.jsx'
 // medal with the best stars on a solved one. Tapping a potion starts that puzzle.
 // A castle never holds more puzzles than its scene has places: the app leaves the surplus out
 // (workshops.js fitToScenes, called in App). The former fallback, a plain tile grid, is gone; its
-// tile drawing (SpecialTile, TileMark) is still used by the history dialog and the game screen.
+// tile mark (TileMark) is still used by the history dialog. Every tile is plain, special or not.
 // Used for one castle (engine/castles.js): `state` = { stars, required, done }, shown as a bar
 // towards opening `next` (App opensNext: { one: name } or { count }, the castles
 // its paths lead to; null where none lead on). Empty test tubes fill the places the castle's
@@ -38,40 +38,8 @@ function DownArrow({ color }) {
   )
 }
 
-// Puzzles with a special cell get a tile with a wavy white border, so players can find them.
-// Only the drawing changes: the button around it keeps the full tile as its tap area.
+// A puzzle with a special cell (the workshop shows it as a round flask instead of a test tube).
 export const isSpecial = (inst) => (inst.board?.special_cells?.length ?? 0) > 0
-
-// Outline of the tile (viewBox 40 x 30): each edge cut into equal steps that bulge out / in
-// alternately (quadratic curves), 6 along the long edges, 4 along the short ones.
-function wavyPath() {
-  const M = 2, AMP = 2.6, W = 40, H = 30
-  const corners = [[M, M], [W - M, M], [W - M, H - M], [M, H - M]]
-  const steps = [6, 4, 6, 4]
-  let d = `M${corners[0][0]},${corners[0][1]}`
-  let sign = 1
-  for (let e = 0; e < 4; e++) {
-    const [x0, y0] = corners[e], [x1, y1] = corners[(e + 1) % 4]
-    const n = steps[e], dx = (x1 - x0) / n, dy = (y1 - y0) / n
-    const len = Math.hypot(dx, dy), nx = dy / len, ny = -dx / len   // outward normal
-    for (let k = 0; k < n; k++) {
-      const cx = x0 + dx * (k + 0.5) + nx * AMP * sign, cy = y0 + dy * (k + 0.5) + ny * AMP * sign
-      d += ` Q${cx.toFixed(2)},${cy.toFixed(2)} ${(x0 + dx * (k + 1)).toFixed(2)},${(y0 + dy * (k + 1)).toFixed(2)}`
-      sign = -sign
-    }
-  }
-  return d + ' Z'
-}
-const WAVY = wavyPath()
-
-export function SpecialTile({ color }) {
-  return (
-    <svg className="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true">
-      <path d={WAVY} fill={color} stroke={palette.specialTileEdge} strokeOpacity="0.9" strokeWidth="1.5"
-            strokeLinejoin="round" style={{ vectorEffect: 'non-scaling-stroke' }} />
-    </svg>
-  )
-}
 
 // Star badge / check mark / dot on a tile (solved with rating / solved / only opened).
 export function TileMark({ state, best }) {

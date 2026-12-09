@@ -77,6 +77,7 @@ colored cells) and `halloween`. `?theme=<name>` previews another one.
 | `src/engine/stars.js` | Star rating of a win: 5 stars at the puzzle's `moves_to_win_min` (shown as "Best: X" in the win animation), 2 stars at 1.4 × it, linear in between (rounded), 1 star above. Puzzles without `moves_to_win_min` show neither. |
 | `src/engine/progress.js` | Saved progress (opt-in, see below). |
 | `src/telemetry/telemetry.js` | Anonymous telemetry (see below). |
+| `leaderboard/schema.sql` | The leaderboard's table and its three functions (same Supabase project). Run it once in the SQL editor (safe to re-run); until then the app hides the 🏆 button. |
 | `telemetry/schema.sql` | Supabase tables and insert-only policies. Run it in the SQL editor once and again whenever it changes (safe to re-run) — before deploying an app version that sends new columns, otherwise those inserts are rejected. |
 
 ## Places on the map
@@ -153,7 +154,8 @@ uses these counters, and they never go down.
   `localStorage` (key `loc-progress-v1`); the answer itself is stored under `loc-storage-consent`.
   The choice can be changed at any time at the bottom of the home page; "No thanks" deletes the
   saved progress.
-- Nothing of it is ever sent: it is not part of the telemetry.
+- Nothing of it is ever sent: it is not part of the telemetry. (One exception the player chooses:
+  a leaderboard row's key, see below, is kept with the saved progress.)
 
 Why opt-in: under the EU ePrivacy rules, storing anything on the player's device needs consent
 unless it is strictly necessary for a service the player explicitly asked for. That applies to
@@ -161,6 +163,28 @@ unless it is strictly necessary for a service the player explicitly asked for. T
 saved progress, so remembering it across visits is a convenience that needs consent. Swiss law only
 requires information and an opt-out; the stricter EU rule is followed because the game is public.
 Storing the consent answer itself needs no consent.
+
+## Leaderboard
+
+One board for everybody (🏆 on the home screen). Points: every star counts its place's level
+number — a star from level 30 is worth 30 points; the training castle counts nothing. The server
+keeps the best 100 rows and shows the top 10; a player outside the top 10 sees their own rank up to
+100. Rules: `src/engine/leaderboard.js`; server: `leaderboard/schema.sql`; calls:
+`src/leaderboard/api.js`; pop-up: `src/components/LeaderboardDialog.jsx`.
+
+- **Entering**: the player types a name (1–12 letters, digits, spaces; a few words are refused).
+  The server returns a key for that row; the game keeps it for the visit (and in the saved progress
+  when saving is allowed), so later points update the same row instead of adding a new one. With a
+  row, the points are brought up to date silently each time the map shows.
+- **The offer**: the board opens by itself only when going back to the map, never during a game,
+  and only for players without a row whose points would make the top 10 — after at least 5 solved
+  puzzles since the last offer (counted from the visit's start), when their rank improved since
+  then, at most 3 times a visit. The counters live in memory only.
+- **Privacy**: a row is the typed name, the points and when they last grew; nothing links it to
+  telemetry, a visit or a device. The public key can't read or write the table, only call the
+  three functions; the database stores the row keys hashed. Rows can be deleted in the dashboard.
+- **Trust**: points are reported by the browser; the server only rejects impossible values
+  (above 1,000,000) and keeps 100 rows at most.
 
 ## License
 
