@@ -189,7 +189,9 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     `workshops.js` from the same drawing script.
 - **Game screen** (`GameScreen.jsx`) — top row: 🗺️ (map), Retry, the place picture (back to the
   place), info button (RulesDialog). Below: puzzle name with its color tile and the move counter.
-  Every puzzle's tile is a plain square, special or not. The emojis for the colors are drawn at
+  A puzzle's color tile is the same plain rounded square everywhere (game screen, history dialog),
+  special or not; the former wavy-bordered tile for special puzzles is gone (the workshop alone marks
+  them, with a round flask). The emojis for the colors are drawn at
   random once per puzzle and stay the same every time it opens (`themes.puzzleLook`, seeded by its id).
   - *Goal intro*: the goal object blinks briefly (1 s, two blinks) with a pointing hand — in the
     training castle (`INTRO_MS`, not on its first puzzle) and in castles 1..`GOAL_INTRO_LEVELS`
