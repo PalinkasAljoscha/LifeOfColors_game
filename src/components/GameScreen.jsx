@@ -17,13 +17,12 @@ import { WILDCARD_STARS } from '../wildcards.js'
 import { UNLOCK_STARS } from '../config.js'
 import { siteFor } from '../sites.js'
 import { minMovesOf, starsForWin } from '../engine/stars.js'
-import { drawLook, themedKey } from '../themes.js'
+import { puzzleLook, themedKey } from '../themes.js'
 import { specials } from '../engine/engine.js'
 import { SpecialCallout, IntroTicker, INTRO_MARKS, BoomOverlay, EXPLOSION_MS } from './SpecialOverlays.jsx'
 import { GOAL_INTRO_LEVELS, GOAL_INTRO_MS } from '../config.js'
 import { INTRO_MS, addObservation, observation } from '../engine/training.js'
 import * as telemetry from '../telemetry/telemetry.js'
-import { SpecialTile, isSpecial } from './LevelScreen.jsx'
 
 // The goal colour as the board draws it in this game's look: its emoji, or a small colour square.
 
@@ -106,9 +105,9 @@ export default function GameScreen({ instance, place, training = null, pick, onP
     const id = setTimeout(() => setLimitFlash(0), LIMIT_FLASH_MS)
     return () => { clearTimeout(id); setLimitFlash(0) }
   }, [limitReached])
-  // The theme's per-game choices (objects, candy colour), drawn when this screen opens: Retry
-  // keeps them; leaving and opening a game again (even the same one) draws anew.
-  const [look] = useState(() => drawLook())
+  // The theme's per-game choices (objects, candy colour): random, but fixed per puzzle -- the same
+  // puzzle always looks the same (themes.js puzzleLook).
+  const [look] = useState(() => puzzleLook(instance.id))
   const [notes, setNotes] = useState([])         // observed transformations, in order
   useProgress()                                // re-render when the setting changes
   const [allRules] = useState(() => (training ? null : ruleClasses(instance)))
@@ -335,15 +334,13 @@ export default function GameScreen({ instance, place, training = null, pick, onP
       <div className="mx-auto w-full max-w-md flex justify-between items-baseline gap-3 mt-3 px-1 text-sm font-sans font-bold">
         <span className="min-w-0 flex items-center gap-1.5">
           {/* Puzzle name (the factory finds the puzzle by it), with its tile colour from the level grid. */}
-          {instance.name_color && (isSpecial(instance) ? (
-            <span className="relative w-5 h-3.5 shrink-0" aria-hidden="true"><SpecialTile color={instance.name_color} /></span>
-          ) : (
+          {instance.name_color && (
             <span
               className="w-3.5 h-3.5 rounded-sm ring-1 ring-inset ring-white/25 shrink-0"
               style={{ background: instance.name_color }}
               aria-hidden="true"
             />
-          ))}
+          )}
           <span className="truncate select-all text-white/90">{instance.name ?? instance.id}</span>
         </span>
         {/* Moves counter (the best-known move count is shown in the win dialog only). A wildcard
@@ -409,6 +406,13 @@ export default function GameScreen({ instance, place, training = null, pick, onP
       {notebook && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} title={notebookTitle} />}
       {notebook && <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown}
                                  rules={rules} title={notebookTitle} onSettings={training ? null : () => setShowSettings(true)} />}
+      {/* no notebook: just a small note at the bottom that opens the notebook settings */}
+      {!notebook && (
+        <button onClick={() => setShowSettings(true)}
+                className="mx-auto mt-2 mb-1 text-xs font-sans font-semibold text-game-silver underline underline-offset-2">
+          {t('game.notebookOptions')}
+        </button>
+      )}
       {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
 
       {showRules && <RulesDialog onClose={() => setShowRules(false)} />}

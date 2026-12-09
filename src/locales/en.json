@@ -15,6 +15,7 @@
     "more": "More"
   },
   "game": {
+    "notebookOptions": "Notebook options",
     "retry": "Retry",
     "back": "Back",
     "home": "Home",

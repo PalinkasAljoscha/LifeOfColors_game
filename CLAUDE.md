@@ -189,7 +189,8 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     `workshops.js` from the same drawing script.
 - **Game screen** (`GameScreen.jsx`) — top row: 🗺️ (map), Retry, the place picture (back to the
   place), info button (RulesDialog). Below: puzzle name with its color tile and the move counter.
-  Special puzzles' tiles have a wavy white border (`SpecialTile`).
+  Every puzzle's tile is a plain square, special or not. The emojis for the colors are drawn at
+  random once per puzzle and stay the same every time it opens (`themes.puzzleLook`, seeded by its id).
   - *Goal intro*: the goal object blinks briefly (1 s, two blinks) with a pointing hand — in the
     training castle (`INTRO_MS`, not on its first puzzle) and in castles 1..`GOAL_INTRO_LEVELS`
     (now 1: only the first place after the training; `GOAL_INTRO_MS`), when a puzzle is opened,
@@ -206,7 +207,8 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     animation; `rules` = the notebook ("Rules", `training.rules`) shows the puzzle's full rule set
     from its `rule_classes` (`engine/ruleClasses.js`: trusted only when they match `rule.table`,
     else the puzzle falls back to `observations`; an exact count as that many objects, an at-least count as
-    the object stacked three times with a "2+" tag; unchanged classes are left out); `off` = no notebook, the board takes the space. The
+    the object stacked three times with a "2+" tag; unchanged classes are left out); `off` = no notebook, the board takes the space and a small "Notebook options" link
+    (`game.notebookOptions`) at the bottom opens the settings. The
     training castle always keeps its notebook and note animation, whatever the setting. The notebook's colors follow the 📓
     emoji (dark cover `bookCover`, muted grey label `bookLabel`, dim rings), low contrast next to the board;
     the closed notebook is small (30 % below its former size), in training too.

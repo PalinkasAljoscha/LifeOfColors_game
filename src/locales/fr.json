@@ -15,6 +15,7 @@
     "more": "Plus"
   },
   "game": {
+    "notebookOptions": "Options du carnet",
     "retry": "Rejouer",
     "back": "Retour",
     "home": "Accueil",
