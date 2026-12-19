@@ -259,7 +259,8 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
 
 ## Special cells
 
-Schema 1.1, feature tags `special-blocked`, `special-bomb`, `special-mirror`, `special-clock`; one
+Schema 1.1, feature tags `special-blocked`, `special-bomb`, `special-mirror`, `special-clock`,
+`special-wheel`; one
 entry in `board.special_cells`, hashed into the id (a published rule never changes meaning).
 Special puzzles are never in the training castle.
 
@@ -268,25 +269,36 @@ Special puzzles are never in the training castle.
   or on the `taps_to_explode`-th tap on it since the last (re)start (earlier taps only warn); going
   off = Retry (moves reset, the triggering tap is no move). Mirror: the tapped cell's new color
   (from its own neighbors) goes to both cells, no chain. Clock: untappable, starts at
-  `cycle[start]`, steps after every tap that changed the board.
+  `cycle[start]`, steps after every tap that changed the board. Wheel (2026-12-19): two
+  orthogonally adjacent fields, both tapped as usual; `turn` swaps their colors (a move), equal
+  colors = noop (no move); in golden vectors a turn is the tap `[-1, -1]` (`WHEEL_MOVE`). The
+  factory never puts the wheel on the start or the goal field.
 - **Tests** — `tests/engine.test.js` replays the factory's special golden vectors. A rule change
   goes through the factory first, then a new export.
 - **Scene** — `this.state = { board, bombTaps, hideStart }`; events `specialTap` and `boom`; after a
   boom no taps until Retry remounts the scene. Drawing: blocked = dark hatched hole; bomb = 💣 only
   (never reveal the trigger); mirror = frames, sheen and a dashed line between the two; clock = a
   bulging dial with its cycle's states turning counter-clockwise one step per move. A boom wrecks
-  the board and leaves scorch marks.
-- **React** (`SpecialOverlays.jsx`) — a bomb, mirror or clock puzzle opens with a ticker line
+  the board and leaves scorch marks. Wheel = a copper plate under its two fields and a copper wheel
+  (rim, three spokes with knobs, hub) on the middle of their common edge; a tap on the wheel turns it
+  half round, and if the colors differ the two whole fields (background and object, also stone
+  fields) travel round each other clockwise on a flat half oval, slightly smaller half way, so they
+  stay on the board (`WHEEL_ARC`, `WHEEL_SHRINK`, `WHEEL_TURN_MS`). A tap during the swap finishes
+  it at once and then counts. Reduce motion: the swap happens at once. Event `wheelTurn`
+  `{ moved, won }`.
+- **React** (`SpecialOverlays.jsx`) — a bomb, mirror, clock or wheel (🔄) puzzle opens with a ticker line
   (`special.*Intro`) passing twice above the board; the first tap on a blocked or clock field
   explains it; bomb taps show "Oh, careful!"; an explosion shows a BAM starburst (drawn letters, no
   font), a slight jerky tremble, a dust cloud and a Retry button.
 - **Telemetry** — unchanged: an explosion is a click with `changed = false`; Retry is a normal
-  restart.
+  restart. A wheel turn is not recorded at all (user decision 2026-12-19); it counts as a move only
+  in the game's moves counter and stars (`GameScreen.onWheelTurn`). The factory skips wheel plays in
+  its replay checks.
 
 ## Phaser + React pattern
 
 - `Board` mounts `Phaser.Game` (scale FIT, internal size = board size) and destroys it on unmount.
-- The scene emits `boardClick`, `won`, `specialTap`, `boom` on `game.events`; React owns everything
+- The scene emits `boardClick`, `won`, `specialTap`, `boom`, `wheelTurn` on `game.events`; React owns everything
   outside the canvas (buttons, counters, dialogs, telemetry).
 - Retry = remount `Board` via a `key` change.
 

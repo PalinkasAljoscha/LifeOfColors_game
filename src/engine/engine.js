@@ -11,7 +11,7 @@
 //   Click        new colour = table[counts]; X ("unchanged") or the same colour = no-op.
 //   Win          goal cell has goal colour.
 //
-// Special cells (schema 1.1, feature tags special-blocked / -bomb / -mirror / -clock): at most ONE
+// Special cells (schema 1.1, feature tags special-blocked / -bomb / -mirror / -clock / -wheel): at most ONE
 // entry in board.special_cells. The rules below (tap) are the SAME as the factory's instance.py
 // (initial_state / tap) and its solver model special_cells.SpecialGame -- the factory checks those
 // two against each other on every export, and tests/vectors.json (kind 'special') holds this file
@@ -25,12 +25,19 @@
 //   clock    not tappable; shows cycle[start] at the start (also with a hidden start cell) and steps to
 //            the next colour of `cycle` after every tap that changed the board (no-op, ignored and
 //            bomb taps do not advance it). Its colour counts for its neighbours like any colour.
+//   wheel    two orthogonally adjacent cells under a swap wheel; both stay ordinary fields (tap).
+//            Besides taps, the player may turn the wheel (turn): the two cells swap their colours --
+//            a move -- or nothing happens when they hold the same colour (noop). In a list of clicks
+//            (golden vectors) a turn is WHEEL_MOVE [-1, -1]. Same as the factory's instance.turn.
 
 export const SCHEMA_MAJOR = 1
 
 // Feature tags this engine can play. Add a tag here only once the variation it names is
 // fully implemented below (and covered by tests). Instances requiring anything else are hidden.
-export const SUPPORTED_FEATURES = new Set(['core', 'special-blocked', 'special-bomb', 'special-mirror', 'special-clock'])
+export const SUPPORTED_FEATURES = new Set(['core', 'special-blocked', 'special-bomb', 'special-mirror', 'special-clock', 'special-wheel'])
+
+// A wheel turn in a list of clicks (golden vectors; the factory's instance.WHEEL_MOVE).
+export const WHEEL_MOVE = [-1, -1]
 
 export const TABLE_ORDER = []
 const TABLE_INDEX = new Int16Array(9 * 9 * 9).fill(-1)
@@ -82,11 +89,11 @@ const SPECIALS = new WeakMap()
 /** The instance's special cells, decoded (cached per instance object):
  *  { type: null | 'blocked' | 'bomb' | 'mirror' | 'clock', blocked: [[r, c], ...],
  *    bomb: { at, trigger, taps, near: Set('r,c') } | null, mirror: [[r, c], [r, c]] | null,
- *    clock: { at, cycle, start } | null, untappable: Set('r,c') } */
+ *    clock: { at, cycle, start } | null, wheel: [[r, c], [r, c]] | null, untappable: Set('r,c') } */
 export function specials(inst) {
   let sp = SPECIALS.get(inst)
   if (sp) return sp
-  sp = { type: null, blocked: [], bomb: null, mirror: null, clock: null, untappable: new Set() }
+  sp = { type: null, blocked: [], bomb: null, mirror: null, clock: null, wheel: null, untappable: new Set() }
   const e = (inst.board.special_cells ?? [])[0]
   if (e) {
     sp.type = e.type
@@ -109,6 +116,8 @@ export function specials(inst) {
     } else if (e.type === 'clock') {
       sp.clock = { at: [e.at[0], e.at[1]], cycle: [...e.cycle], start: e.start }
       sp.untappable.add(`${e.at[0]},${e.at[1]}`)
+    } else if (e.type === 'wheel') {
+      sp.wheel = e.cells.map((x) => [x[0], x[1]])
     }
   }
   SPECIALS.set(inst, sp)
@@ -175,6 +184,23 @@ export function tap(inst, state, r, c) {
     changed.push([kr, kc, nxt])
   }
   return { ...res, event: 'move', state: { ...state, board: next }, changed, won: isWon(inst, next) }
+}
+
+/** One turn of the swap wheel (same as the factory's instance.turn). Returns the same shape as tap():
+ *  event 'move' (the two cells' colours swapped; changed = both cells), 'noop' (equal colours) or
+ *  'ignored' (the instance has no wheel); rule is always null. */
+export function turn(inst, state) {
+  const sp = specials(inst)
+  const res = { event: 'noop', state, changed: [], shown: null, won: false, rule: null }
+  if (!sp.wheel) return { ...res, event: 'ignored' }
+  const [[ar, ac], [br, bc]] = sp.wheel
+  const board = state.board
+  if (board[ar][ac] === board[br][bc]) return res
+  const next = board.map((row) => row.slice())
+  next[ar][ac] = board[br][bc]
+  next[br][bc] = board[ar][ac]
+  return { ...res, event: 'move', state: { ...state, board: next },
+    changed: [[ar, ac, next[ar][ac]], [br, bc, next[br][bc]]], won: isWon(inst, next) }
 }
 
 export function neighborCounts(board, r, c) {

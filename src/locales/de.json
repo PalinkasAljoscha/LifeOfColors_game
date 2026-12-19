@@ -166,7 +166,8 @@
     "bombIntro": "Vorsicht! Eines der Objekte lässt die Bombe explodieren.",
     "bombIntroColors": "Vorsicht! Eine der Farben bringt die Bombe zum Explodieren.",
     "mirrorIntro": "Spiegelfelder sind verschränkt: Verzaubere eines, und das andere verwandelt sich genauso.",
-    "clockIntro": "Das Uhrfeld lässt sich nicht antippen: Es dreht sich weiter, sobald du ein anderes Feld verwandelst."
+    "clockIntro": "Das Uhrfeld lässt sich nicht antippen: Es dreht sich weiter, sobald du ein anderes Feld verwandelst.",
+    "wheelIntro": "Dreh am Rad, um die beiden Felder darunter zu tauschen. Jeder Tausch zählt als Zug."
   },
   "wildcard": {
     "title": "Wildcard",

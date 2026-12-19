@@ -83,6 +83,10 @@ export const palette = {
   bombBorder:      '#6b2f2f',
   mirrorLink:      '#8fe3ff',   // frame around both mirror cells, their tint and the line between them
   mirrorGlint:     '#ffffff',   // the diagonal glints of the mirror sheen (drawn translucent)
+  wheelCopper:     '#c8793a',   // swap wheel: rim, spokes and the plate's edge under its two fields
+  wheelCopperLight:'#f3bd86',   // ... the hub and the knobs at the spoke ends
+  wheelCopperDark: '#6b3516',   // ... the plate under the two fields (shows in the gap between them)
+  wheelShade:      '#3b1c0a',   // ... the dark outlines
   limitRed:        '#ff4d4d',   // wildcard try: the moves counter once the allowed moves are used up
   boomRed:         '#e8341c',   // explosion (cartoon starburst, three layers)
   boomOrange:      '#ff8a1f',

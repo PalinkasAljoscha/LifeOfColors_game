@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { phaser as C, palette } from '../theme.js'
 import { CELL_STATES, defaultLook } from '../themes.js'
-import { tap, specials } from '../engine/engine.js'
+import { tap, turn, specials } from '../engine/engine.js'
 import { startState } from './startBoard.js'
 import { neighbourCells } from '../engine/training.js'
 import { emojiTexture, emojiDisplaySize } from './emojiTexture.js'
@@ -21,6 +21,9 @@ import { emojiTexture, emojiDisplaySize } from './emojiTexture.js'
 //                                                     meanwhile), at once for the last tap on the bomb. The
 //                                                     scene takes no more taps; React shows the explosion
 //                                                     and the rubble, and its Retry remounts the board.
+//   'wheelTurn'   { moved, won }                      the swap wheel was turned: moved = the two fields swapped
+//                                                     (a move; false when they held the same colour). Not a
+//                                                     'boardClick': the telemetry does not record turns.
 //
 // Special cells (src/engine/engine.js tap, schema board.special_cells): blocked cells are dark,
 // hatched holes; the bomb cell shows a bomb (NOT which object sets it off -- that is for the player
@@ -30,7 +33,13 @@ import { emojiTexture, emojiDisplaySize } from './emojiTexture.js'
 // colour cycle as states placed on a circle (no ring line drawn) -- the current state big at the top, the others small and faded -- that turns counter-
 // clockwise by one step (CLOCK_TURN_MS) after every move. When the bomb goes off the cells are
 // knocked out of line (_wreck: shifted, tilted, squeezed, overlapping) and the bomb is gone: its
-// cell shows black burn traces (_scorch).
+// cell shows black burn traces (_scorch). Swap wheel: a copper plate under its two fields and a copper
+// wheel (rim, three spokes with knobs, hub) on the middle of their common edge, above the board. A tap
+// on the wheel turns it half round (WHEEL_TURN_MS); when the fields hold different colours, the two
+// whole fields (background and object) travel round each other (clockwise, like the wheel, on a flat
+// half oval, a little smaller half way so they stay on the board) and swap places.
+// Taps on the rest of the two fields act as usual; a tap during the swap finishes it at once and then
+// counts. With "reduce motion" the swap happens at once.
 //
 // What a cell shows (colour, or an emoji on a background) comes from the game's look: the
 // active theme with its per-game choices drawn (src/themes.js drawLook, registry 'look'); the
@@ -71,6 +80,13 @@ const clockGeom = () => {
 }
 const CLOCK_TURN_MS = 450  // one step of the ring
 export const BOOM_SHOW_MS = 300   // the triggering colour is shown this long before the explosion
+const WHEEL_SIZE = 0.52 * CELL     // the swap wheel's diameter
+const WHEEL_HIT = WHEEL_SIZE / 2 + 4   // a tap this close to the wheel's centre turns it
+const WHEEL_TURN_MS = 380          // one half turn of the wheel = the swap of its two fields
+const WHEEL_PLATE_OUT = 4          // the copper plate reaches this far beyond the two fields
+const WHEEL_ARC = 0.45             // the swap path: a half oval, this x as wide across as along (a half circle
+                                   //   would carry a field on the board's edge off the canvas)
+const WHEEL_SHRINK = 0.14          // ... and the fields this much smaller half way
 
 /** Screen geometry of cell (r, c) of the board canvas inside `boardEl` (its Board container):
  *  { x, y } = centre and size = side in CSS pixels, relative to boardEl; null if not mounted. */
@@ -120,6 +136,9 @@ export default class GameScene extends Phaser.Scene {
 
     const { width, height } = boardCanvasSize(this.inst)
     this.add.rectangle(width / 2, height / 2, width, height, C.gameBg)
+    this.swap = null                      // the running wheel swap (tween); a new tap finishes it first
+    this.still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (this.special.wheel) this._addWheelPlate()   // under the cells
 
     this.cells = []
     for (let r = 0; r < rows; r++) {
@@ -306,6 +325,7 @@ export default class GameScene extends Phaser.Scene {
         link.strokeRoundedRect(p.x - h - 2, p.y - h - 2, s + 4, s + 4, RADIUS + 2)
       }
     }
+    if (sp.wheel) this._addWheel()
     if (sp.clock) {
       const [r, c] = sp.clock.at
       const cell = this.cells[r][c]
@@ -319,6 +339,105 @@ export default class GameScene extends Phaser.Scene {
       this.clockIndex = sp.clock.cycle.indexOf(this.board[r][c])
       this._layoutClock(0)
     }
+  }
+
+  // Swap wheel: the copper plate under its two fields (seen as an edge round them and in the gap).
+  _addWheelPlate() {
+    const [a, b] = this.special.wheel.map(([r, c]) => this._center(r, c))
+    const h = (CELL - GAP) / 2 + WHEEL_PLATE_OUT
+    const x0 = Math.min(a.x, b.x) - h, y0 = Math.min(a.y, b.y) - h
+    const w = Math.abs(a.x - b.x) + 2 * h, ht = Math.abs(a.y - b.y) + 2 * h
+    const g = this.add.graphics()
+    g.fillStyle(C.wheelCopper)
+    g.fillRoundedRect(x0, y0, w, ht, RADIUS + 6)
+    g.fillStyle(C.wheelCopperDark)
+    g.fillRoundedRect(x0 + 3, y0 + 3, w - 6, ht - 6, RADIUS + 3)
+  }
+
+  // Swap wheel: drawn on a 100-unit square round its centre, scaled to WHEEL_SIZE, on the middle of
+  // the two fields' common edge, above everything on the board.
+  _addWheel() {
+    const [a, b] = this.special.wheel.map(([r, c]) => this._center(r, c))
+    this.wheelAt = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    const shadow = this.add.graphics()
+    shadow.fillStyle(C.overlayBlack, 0.35)
+    shadow.fillCircle(0, 4, 49)
+    const rim = this.add.graphics()
+    rim.fillStyle(C.gameBg, 0.8)
+    rim.fillCircle(0, 0, 32)
+    rim.lineStyle(13, C.wheelShade)
+    rim.strokeCircle(0, 0, 32)
+    rim.lineStyle(9, C.wheelCopper)
+    rim.strokeCircle(0, 0, 32)
+    const spokes = [0, 60, 120].map((deg) => {
+      const g = this.add.graphics().setAngle(deg)
+      g.fillStyle(C.wheelCopper)
+      g.fillRoundedRect(-4, -46, 8, 92, 4)
+      g.lineStyle(2, C.wheelShade)
+      g.strokeRoundedRect(-4, -46, 8, 92, 4)
+      for (const y of [-43, 43]) {
+        g.fillStyle(C.wheelCopperLight)
+        g.fillCircle(0, y, 6.5)
+        g.strokeCircle(0, y, 6.5)
+      }
+      return g
+    })
+    const hub = this.add.graphics()
+    hub.fillStyle(C.wheelCopperLight)
+    hub.fillCircle(0, 0, 11)
+    hub.lineStyle(2.5, C.wheelShade)
+    hub.strokeCircle(0, 0, 11)
+    this.wheelShadow = shadow.setPosition(this.wheelAt.x, this.wheelAt.y).setScale(WHEEL_SIZE / 100).setDepth(6)
+    this.wheel = this.add.container(this.wheelAt.x, this.wheelAt.y, [rim, ...spokes, hub])
+      .setScale(WHEEL_SIZE / 100).setDepth(6)
+  }
+
+  _onWheel(pointer) {
+    return Boolean(this.wheel) && Math.hypot(pointer.x - this.wheelAt.x, pointer.y - this.wheelAt.y) <= WHEEL_HIT
+  }
+
+  // A tap on the wheel: it turns half round; if the two fields differ, they travel round each other
+  // on a half circle (whole fields: background and object) and swap places, then the board shows
+  // the new state with every field back in its place.
+  _turnWheel() {
+    const res = turn(this.inst, this.state)
+    const angle = this.wheel.angle + 180
+    if (this.still) this.wheel.setAngle(angle)
+    else this.tweens.add({ targets: this.wheel, angle, duration: WHEEL_TURN_MS, ease: 'Sine.easeInOut' })
+    const moved = res.event === 'move'
+    this.game.events.emit('wheelTurn', { moved, won: res.won })
+    if (!moved) return
+    const [[ar, ac], [br, bc]] = this.special.wheel
+    const cells = [this.cells[ar][ac], this.cells[br][bc]]
+    const home = [this._center(ar, ac), this._center(br, bc)]
+    const finish = () => {
+      this.state = res.state
+      cells.forEach((cell, k) => cell.setPosition(home[k].x, home[k].y).setScale(1).setDepth(0))
+      this._drawCell(cells[0], ar, ac)
+      this._drawCell(cells[1], br, bc)
+      this.swap = null
+      if (res.won) {
+        this.won = true
+        this.hover?.clear()
+        this.game.events.emit('won', { clicks: this.clicks })
+      }
+    }
+    if (this.still) return finish()
+    const m = this.wheelAt
+    cells.forEach((cell) => cell.setDepth(5))
+    const t = { v: 0 }
+    this.swap = this.tweens.add({
+      targets: t, v: 1, duration: WHEEL_TURN_MS, ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        const ca = Math.cos(Math.PI * t.v), sa = Math.sin(Math.PI * t.v) * WHEEL_ARC   // clockwise, like the wheel
+        cells.forEach((cell, k) => {
+          const dx = home[k].x - m.x, dy = home[k].y - m.y
+          cell.setPosition(m.x + dx * ca - dy * sa, m.y + dy * ca + dx * sa)
+          cell.setScale(1 - WHEEL_SHRINK * Math.sin(Math.PI * t.v))
+        })
+      },
+      onComplete: finish,
+    })
   }
 
   // The clock's ring with the turn `t` (0..1) of the step to the next state done: the current
@@ -536,7 +655,12 @@ export default class GameScene extends Phaser.Scene {
   }
 
   _onPointerDown(pointer) {
+    this.swap?.complete()              // a tap during a wheel swap: the swap ends at once, the tap counts
     if (this.won || this.locked) return
+    if (this._onWheel(pointer)) {
+      this._turnWheel()
+      return
+    }
     const at = this._cellAt(pointer)
     if (!at) return
     const [r, c] = at

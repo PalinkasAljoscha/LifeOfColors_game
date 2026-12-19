@@ -80,7 +80,7 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   const [callout, setCallout] = useState(null)
   // the opening explanation of a bomb / mirror / clock puzzle is still passing
   const [ticker, setTicker] = useState(special.type in INTRO_MARKS)
-  const tickerText = { bomb: themedKey('special.bombIntro'), mirror: 'special.mirrorIntro', clock: 'special.clockIntro' }[special.type]
+  const tickerText = { bomb: themedKey('special.bombIntro'), mirror: 'special.mirrorIntro', clock: 'special.clockIntro', wheel: 'special.wheelIntro' }[special.type]
   const calloutKey = useRef(0)
   const [boom, setBoom] = useState(null)
   const explained = useRef(new Set())
@@ -255,6 +255,14 @@ export default function GameScreen({ instance, place, training = null, pick, onP
     }
   }
 
+  // A turn of the swap wheel: a move when the two fields swapped (stars count it like any move). No
+  // telemetry (turns are not recorded) and no observation for the notebook.
+  function onWheelTurn({ moved }) {
+    if (!moved) return
+    movesRef.current += 1
+    setMoves(movesRef.current)
+  }
+
   function onWon() {
     telemetry.recordWin()
     closeNotes()     // the win animation follows: no notebook or note animation over the board
@@ -364,7 +372,7 @@ export default function GameScreen({ instance, place, training = null, pick, onP
            style={notebook ? { aspectRatio: `${boardSize.width} / ${boardSize.height}`, maxWidth: '100%' } : undefined}>
         <Board key={round} instance={instance} look={look} training={training !== null}
                goalIntro={goalIntro} onClick={onClick} onWon={onWon}
-               onSpecialTap={onSpecialTap} onBoom={onBoom} />
+               onSpecialTap={onSpecialTap} onBoom={onBoom} onWheelTurn={onWheelTurn} />
         {/* wildcard try: the allowed moves used up -- a short red flash over the board itself (the
             box can be larger than the board: the board's size from container units) */}
         {limitFlash > 0 && (

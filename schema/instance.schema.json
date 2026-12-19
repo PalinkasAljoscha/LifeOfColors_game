@@ -32,7 +32,7 @@
         "type": "string"
       },
       "minItems": 1,
-      "description": "Feature tags the engine must support. Known: core; special-blocked, special-bomb, special-mirror, special-clock (exactly the one matching board.special_cells, in addition to core)."
+      "description": "Feature tags the engine must support. Known: core; special-blocked, special-bomb, special-mirror, special-clock, special-wheel (exactly the one matching board.special_cells, in addition to core)."
     },
     "rule": {
       "type": "object",
@@ -173,6 +173,28 @@
                   }
                 },
                 "description": "Sorted. Tapping either cell gives both the new colour computed from the tapped cell's neighbours."
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "cells"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "wheel"
+                  },
+                  "cells": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "$ref": "#/$defs/cell"
+                    }
+                  }
+                },
+                "description": "Sorted, orthogonal neighbours. Both stay ordinary fields. Turning the wheel swaps their colours (a move); equal colours: nothing happens (no move)."
               },
               {
                 "type": "object",

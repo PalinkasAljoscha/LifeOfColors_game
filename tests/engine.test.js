@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialBoard, applyClick, isWon, TABLE_ORDER, tableIndex, initialState, tap, isPlayable } from '../src/engine/engine.js'
+import { initialBoard, applyClick, isWon, TABLE_ORDER, tableIndex, initialState, tap, turn, isPlayable, WHEEL_MOVE, SUPPORTED_FEATURES } from '../src/engine/engine.js'
 
 const { vectors } = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url)))
 
@@ -48,7 +48,8 @@ test('start cell hidden only when the switch is on and start_cell_required === f
 })
 
 // Special cells (kind 'special' / 'special-random'): every tap's event, board after the tap, the
-// board shown before an explosion, and the win -- exactly as the factory's instance.tap.
+// board shown before an explosion, and the win -- exactly as the factory's instance.tap (a taps
+// entry [-1, -1] is a wheel turn: instance.turn). Every special type the app supports must be covered.
 const special = vectors.filter((x) => x.taps)
 test(`special-cell golden vectors (${special.length}) replay identically`, (t) => {
   if (!special.length) return t.skip('no special-cell vectors in tests/vectors.json (export from the factory)')
@@ -60,7 +61,7 @@ test(`special-cell golden vectors (${special.length}) replay identically`, (t) =
     let state = initialState(inst, { hideStart: v.hide_start })
     let wonAt = null
     v.taps.forEach(([r, c], i) => {
-      const res = tap(inst, state, r, c)
+      const res = r === WHEEL_MOVE[0] && c === WHEEL_MOVE[1] ? turn(inst, state) : tap(inst, state, r, c)
       const where = `${inst.id} (${v.kind}, hide_start ${v.hide_start}) tap ${i} at ${r},${c}`
       assert.equal(res.event, v.events[i], where)
       assert.deepEqual(res.state.board.map((row) => row.join('')), v.boards[i], where)
@@ -70,7 +71,27 @@ test(`special-cell golden vectors (${special.length}) replay identically`, (t) =
     })
     assert.equal(wonAt, v.won_at, inst.id)
   }
-  assert.deepEqual([...types].sort(), ['blocked', 'bomb', 'clock', 'mirror'])
+  const supported = [...SUPPORTED_FEATURES].filter((f) => f.startsWith('special-')).map((f) => f.slice(8))
+  assert.deepEqual([...types].sort(), supported.sort())
+})
+
+test('turn() swaps the wheel fields, equal colours are a noop, no wheel = ignored', () => {
+  const inst = {
+    board: { rows: 2, cols: 3, start: [{ at: [0, 0], color: 'G' }], special_cells: [{ type: 'wheel', cells: [[0, 0], [0, 1]] }] },
+    goal: { at: [0, 2], color: 'G' }, rule: { table: 'X'.repeat(165) },
+  }
+  const s0 = initialState(inst)
+  const a = turn(inst, s0)
+  assert.equal(a.event, 'move')
+  assert.deepEqual(a.state.board, [['U', 'G', 'U'], ['U', 'U', 'U']])
+  assert.deepEqual(a.changed, [[0, 0, 'U'], [0, 1, 'G']])
+  assert.deepEqual(s0.board[0], ['G', 'U', 'U'])          // the input state is not modified
+  const b = turn(inst, a.state)
+  assert.deepEqual(b.state.board, s0.board)
+  const hidden = initialState(inst, { hideStart: true })
+  assert.equal(turn(inst, hidden).event, 'noop')        // U and U: nothing to swap
+  const plain = { ...inst, board: { ...inst.board, special_cells: [] } }
+  assert.equal(turn(plain, s0).event, 'ignored')
 })
 
 test('tap() on a core instance equals applyClick', () => {

@@ -105,8 +105,8 @@ place open, add `?map=all` to the URL.
 ## Special cells
 
 A puzzle can have one kind of special cell (schema 1.1, `board.special_cells`, feature tag in
-`requires`): blocked fields, a bomb with a trigger color, a mirror pair, or a clock with a color
-cycle. The rules are in `src/engine/engine.js` (`tap`) and must match the factory's `instance.py`
+`requires`): blocked fields, a bomb with a trigger color, a mirror pair, a clock with a color
+cycle, or a swap wheel over two fields. The rules are in `src/engine/engine.js` (`tap`, `turn`) and must match the factory's `instance.py`
 exactly; `tests/engine.test.js` replays the factory's golden vectors to check that. Drawing and
 animations are in `src/game/GameScene.js` and `src/components/SpecialOverlays.jsx`; see `CLAUDE.md`
 for the rules that must never change.
