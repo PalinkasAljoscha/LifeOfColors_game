@@ -70,8 +70,8 @@ test('catalog is consistent and every instance is valid', () => {
 })
 
 // board.special_cells: the same contract as the factory's instance.validate_instance.
-const SPECIAL_FEATURE = { blocked: 'special-blocked', bomb: 'special-bomb', mirror: 'special-mirror', clock: 'special-clock' }
-const SPECIAL_KEYS = { blocked: 'cells,type', mirror: 'cells,type', bomb: 'at,taps_to_explode,trigger,type', clock: 'at,cycle,start,type' }
+const SPECIAL_FEATURE = { blocked: 'special-blocked', bomb: 'special-bomb', mirror: 'special-mirror', clock: 'special-clock', wheel: 'special-wheel' }
+const SPECIAL_KEYS = { blocked: 'cells,type', mirror: 'cells,type', wheel: 'cells,type', bomb: 'at,taps_to_explode,trigger,type', clock: 'at,cycle,start,type' }
 function checkSpecialCells(inst) {
   const sc = inst.board.special_cells ?? []
   const extra = inst.requires.filter((f) => f !== 'core')
@@ -95,6 +95,12 @@ function checkSpecialCells(inst) {
     assert.ok(!taken.has(`${r},${c}`), `${inst.id}: special cell on a start cell or the goal`)
   }
   if (e.type === 'mirror') assert.equal(cells.length, 2, `${inst.id}: a mirror has two cells`)
+  if (e.type === 'wheel') {
+    assert.equal(cells.length, 2, `${inst.id}: a wheel has two cells`)
+    assert.deepEqual(cells, [...cells].sort((a, b) => a[0] - b[0] || a[1] - b[1]), `${inst.id}: wheel cells sorted`)
+    assert.equal(Math.abs(cells[0][0] - cells[1][0]) + Math.abs(cells[0][1] - cells[1][1]), 1,
+      `${inst.id}: wheel cells are orthogonal neighbours`)
+  }
   if (e.type === 'bomb') {
     assert.ok(['O', 'B', 'G'].includes(e.trigger), `${inst.id}: bomb trigger`)
     assert.ok(Number.isInteger(e.taps_to_explode) && e.taps_to_explode >= 1, `${inst.id}: taps_to_explode`)
