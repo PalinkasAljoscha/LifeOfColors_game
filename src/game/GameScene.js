@@ -396,9 +396,10 @@ export default class GameScene extends Phaser.Scene {
     return Boolean(this.wheel) && Math.hypot(pointer.x - this.wheelAt.x, pointer.y - this.wheelAt.y) <= WHEEL_HIT
   }
 
-  // A tap on the wheel: it turns half round; if the two fields differ, they travel round each other
-  // on a half circle (whole fields: background and object) and swap places, then the board shows
-  // the new state with every field back in its place.
+  // A tap on the wheel: it turns half round and the two fields travel round each other on a half
+  // circle (whole fields: background and object, empty fields too) and swap places, then the board
+  // shows the new state with every field back in its place. Equal fields (e.g. both empty) travel
+  // the same way, but the engine counts no move (noop) and the board does not change.
   _turnWheel() {
     const res = turn(this.inst, this.state)
     const angle = this.wheel.angle + 180
@@ -406,7 +407,7 @@ export default class GameScene extends Phaser.Scene {
     else this.tweens.add({ targets: this.wheel, angle, duration: WHEEL_TURN_MS, ease: 'Sine.easeInOut' })
     const moved = res.event === 'move'
     this.game.events.emit('wheelTurn', { moved, won: res.won })
-    if (!moved) return
+    if (res.event === 'ignored') return
     const [[ar, ac], [br, bc]] = this.special.wheel
     const cells = [this.cells[ar][ac], this.cells[br][bc]]
     const home = [this._center(ar, ac), this._center(br, bc)]

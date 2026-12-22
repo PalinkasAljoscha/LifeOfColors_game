@@ -281,9 +281,10 @@ Special puzzles are never in the training castle.
   bulging dial with its cycle's states turning counter-clockwise one step per move. A boom wrecks
   the board and leaves scorch marks. Wheel = a copper plate under its two fields and a copper wheel
   (rim, three spokes with knobs, hub) on the middle of their common edge; a tap on the wheel turns it
-  half round, and if the colors differ the two whole fields (background and object, also stone
-  fields) travel round each other clockwise on a flat half oval, slightly smaller half way, so they
-  stay on the board (`WHEEL_ARC`, `WHEEL_SHRINK`, `WHEEL_TURN_MS`). A tap during the swap finishes
+  half round, and the two whole fields (background and object, also stone and empty fields) travel
+  round each other clockwise on a flat half oval, slightly smaller half way, so they stay on the
+  board (`WHEEL_ARC`, `WHEEL_SHRINK`, `WHEEL_TURN_MS`) -- also when both are equal (e.g. both empty,
+  user decision 2026-12-23): they still travel, but that turn is no move and changes nothing. A tap during the swap finishes
   it at once and then counts. Reduce motion: the swap happens at once. Event `wheelTurn`
   `{ moved, won }`.
 - **React** (`SpecialOverlays.jsx`) — a bomb, mirror, clock or wheel (🔄) puzzle opens with a ticker line
