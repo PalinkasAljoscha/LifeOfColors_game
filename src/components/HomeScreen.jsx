@@ -184,7 +184,7 @@ export default function HomeScreen({ castleStates, graph, review = false, error,
           {t('home.privacyAfter')}
         </footer>
         {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
-        {board && <LeaderboardDialog points={pointsFor(allCastleStars())} offer={board.offer} onClose={() => setBoard(null)} />}
+        {board && <LeaderboardDialog points={pointsFor(allCastleStars())} onClose={() => setBoard(null)} />}
         {showHistory && (
           <HistoryDialog recent={recent()} onPlay={(inst) => { setShowHistory(false); onPlayRecent(inst) }}
                          onClose={() => setShowHistory(false)} />

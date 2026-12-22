@@ -231,13 +231,16 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     Retry or Back.
 - **Leaderboard** (`LeaderboardDialog.jsx`, rules `engine/leaderboard.js`, server
   `leaderboard/schema.sql`, calls `leaderboard/api.js`) — one board for everybody: points = every
-  place's star counter × its level number (training counts 0). The server keeps the best 100 rows,
-  the dialog shows the top 10 (🥇🥈🥉, the player's own row framed) and below it the player:
-  points and rank up to 100, or the rank they would take with a name field (1–12 letters, digits,
-  spaces; `nameOk`). Entering returns a row key (kept for the visit, saved in progress `l` with the
+  place's star counter × its level number (training counts 0). The server keeps the best 100 rows.
+  The dialog has no text but its title "Leaderboard (public)" (`leaderboard.publicTag`; user decision
+  2026-12-23) and an ✕: the top 10 (🥇🥈🥉) with the player's own place framed (`boardRows`) -- their
+  row, or the place their points would take with a name field there and the cursor in it (inside the
+  top 10 at its rank, the rows below moving down one; further down after "⋮", up to place 100). A
+  name must be 1–12 letters, digits, spaces (`nameOk`; else it turns red and the ✓ dims); Enter or ✓
+  enters it, a failure turns the frame red. Loading, unreachable, no points: just the list (or
+  nothing). The offer opens the same dialog. Entering returns a row key (kept for the visit, saved in progress `l` with the
   opt-in); with a key, later points update that row silently whenever the map shows. 🏆 on the home
-  screen (only once the server answers: `leaderboardReachable`). The board offers itself (title
-  "You made the top 10!") only when the map shows, only without a row, with a top-10 rank, after
+  screen (only once the server answers: `leaderboardReachable`). The board offers itself only when the map shows, only without a row, with a top-10 rank, after
   `OFFER_EVERY` (5) solves since the last offer, with a better rank than then, at most `MAX_OFFERS`
   (3) a visit; counters in memory only (`progress.solvesThisVisit`).
 - **Settings** (`SettingsDialog.jsx`, the gear between history and info on the home screen, and a

@@ -48,3 +48,27 @@ test('mayOffer: the cheap check before asking the server', () => {
   assert.equal(mayOffer({ state: s, solves: OFFER_EVERY, points: 10, hasRow: true }), false)
   assert.equal(mayOffer({ state: s, solves: 1, points: 10, hasRow: false }), false)
 })
+
+test('boardRows: the own place goes in at its rank, or after a gap', async () => {
+  const { boardRows, TOP } = await import('../src/engine/leaderboard.js')
+  const top = Array.from({ length: TOP }, (_, i) => ({ rank: i + 1, name: `p${i + 1}`, points: 1000 - i * 10 }))
+  const kinds = (rows) => rows.map((r) => (r.kind === 'row' ? `${r.rank}${r.mine ? '*' : ''}` : `${r.kind}${r.rank ?? ''}`)).join(' ')
+  // nothing of the player's own: the top only
+  assert.equal(kinds(boardRows({ top, rank: 4, points: 0 })), '1 2 3 4 5 6 7 8 9 10')
+  // claim place 4: the field in at 4, the others down one, the 10th drops out
+  const r4 = boardRows({ top, rank: 4, points: 975, canClaim: true })
+  assert.equal(kinds(r4), '1 2 3 claim4 5 6 7 8 9 10')
+  assert.equal(r4[4].name, 'p4')
+  // claim place 23: after a gap
+  assert.equal(kinds(boardRows({ top, rank: 23, points: 400, canClaim: true })), '1 2 3 4 5 6 7 8 9 10 gap claim23')
+  // beyond KEEP: no claim; a row beyond the top: after a gap (rank null = beyond KEEP)
+  assert.equal(kinds(boardRows({ top, rank: null, points: 5, canClaim: true })), '1 2 3 4 5 6 7 8 9 10')
+  assert.equal(kinds(boardRows({ top, rank: 23, name: 'Ada', points: 400 })), '1 2 3 4 5 6 7 8 9 10 gap 23*')
+  assert.equal(kinds(boardRows({ top, rank: null, name: 'Ada', points: 4 })), '1 2 3 4 5 6 7 8 9 10 gap null*')
+  // own row already in the top: just the top, framed there
+  const mine = top.map((r) => ({ ...r, mine: r.rank === 2 }))
+  assert.equal(kinds(boardRows({ top: mine, rank: 2, name: 'p2', points: 990 })), '1 2* 3 4 5 6 7 8 9 10')
+  // empty board: the claim is place 1; loading (top undefined): nothing
+  assert.equal(kinds(boardRows({ top: [], rank: 1, points: 3, canClaim: true })), 'claim1')
+  assert.equal(kinds(boardRows({ top: undefined, rank: undefined, points: 3, canClaim: true })), '')
+})
