@@ -87,6 +87,8 @@ export const palette = {
   wheelCopperLight:'#f3bd86',   // ... the hub and the knobs at the spoke ends
   wheelCopperDark: '#6b3516',   // ... the plate under the two fields (shows in the gap between them)
   wheelShade:      '#3b1c0a',   // ... the dark outlines
+  wheelBrass:      '#b9873f',   // ... the clockwork on the plate (shows while the fields swap): brass gears
+  wheelChain:      '#9a5a2a',   // ... its chain links
   limitRed:        '#ff4d4d',   // wildcard try: the moves counter once the allowed moves are used up
   boomRed:         '#e8341c',   // explosion (cartoon starburst, three layers)
   boomOrange:      '#ff8a1f',

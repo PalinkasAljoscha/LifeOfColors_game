@@ -87,6 +87,19 @@ const WHEEL_PLATE_OUT = 4          // the copper plate reaches this far beyond t
 const WHEEL_ARC = 0.45             // the swap path: a half oval, this x as wide across as along (a half circle
                                    //   would carry a field on the board's edge off the canvas)
 const WHEEL_SHRINK = 0.14          // ... and the fields this much smaller half way
+const WHEEL_GEAR_TURN = 0.7 * Math.PI   // the big top gear turns this far per swap (the others follow by their size)
+// The clockwork on the wheel plate (user choice 2026-12-23, proposal A): plate units, x across and y along
+// the pair (y < 0 = the first wheel field), centre = the wheel. Gears with a `parent` mesh with it at
+// `angle` (degrees); a chain runs over the two sprockets `chain` (equal size: they turn alike).
+const CLOCKWORK = [
+  { id: 'a', r: 24, color: 'wheelCopper', spokes: 5, at: [8, -66], rot: 0.2 },
+  { id: 'b', r: 14, color: 'wheelBrass', spokes: 4, parent: 'a', angle: 180 },
+  { id: 'c', r: 9, color: 'wheelBrass', spokes: 0, parent: 'a', angle: 70 },
+  { id: 'd', r: 14, color: 'wheelBrass', spokes: 4, at: [-24, 62], rot: 0.4, chainedTo: 'b' },
+  { id: 'e', r: 20, color: 'wheelCopper', spokes: 5, parent: 'd', angle: 10 },
+  { id: 'f', r: 8, color: 'wheelBrass', spokes: 0, parent: 'e', angle: -80 },
+]
+const CLOCKWORK_CHAIN = { from: 'b', to: 'd', r: 10, link: 5.2 }
 
 /** Screen geometry of cell (r, c) of the board canvas inside `boardEl` (its Board container):
  *  { x, y } = centre and size = side in CSS pixels, relative to boardEl; null if not mounted. */
@@ -352,6 +365,111 @@ export default class GameScene extends Phaser.Scene {
     g.fillRoundedRect(x0, y0, w, ht, RADIUS + 6)
     g.fillStyle(C.wheelCopperDark)
     g.fillRoundedRect(x0 + 3, y0 + 3, w - 6, ht - 6, RADIUS + 3)
+    this._addClockwork(x0 + 3, y0 + 3, w - 6, ht - 6)
+  }
+
+  // The clockwork on the plate, under the two fields: it shows (and turns, _turnClockwork) while they
+  // swap. Built in plate units along the pair and turned across for a side-by-side pair; clipped to
+  // the plate's inner face.
+  _addClockwork(x, y, w, h) {
+    const [a, b] = this.special.wheel.map(([r, c]) => this._center(r, c))
+    const across = Math.abs(a.x - b.x) > Math.abs(a.y - b.y)          // the two fields side by side
+    const gears = {}
+    for (const s of CLOCKWORK) {
+      const n = Math.max(6, Math.round(s.r * 0.62)), step = 2 * Math.PI / n
+      let gx, gy, rot, sign = 1, ratio = 1
+      if (s.parent) {
+        const p = gears[s.parent], th = s.angle * Math.PI / 180, d = (p.r + s.r) * 0.9 - 1.5
+        gx = p.x + d * Math.cos(th); gy = p.y + d * Math.sin(th)
+        const e = (((th - p.rot - 0.25 * p.step) / p.step) % 1 + 1) % 1   // the parent's tooth phase at the contact
+        rot = th + Math.PI - 0.75 * step + e * step                         // so the teeth interleave
+        sign = -p.sign; ratio = p.ratio * p.r / s.r
+      } else {
+        [gx, gy] = s.at; rot = s.rot
+        if (s.chainedTo) ({ sign, ratio } = gears[s.chainedTo])
+      }
+      const g = this._drawGear(s.r, n, C[s.color], s.spokes, rot).setPosition(gx, gy)
+      gears[s.id] = { x: gx, y: gy, r: s.r, rot, step, sign, ratio, g }
+    }
+    const chain = this.add.graphics()
+    const box = this.add.container((a.x + b.x) / 2, (a.y + b.y) / 2, [chain, ...Object.values(gears).map((q) => q.g)])
+      .setRotation(across ? -Math.PI / 2 : 0)
+    const mask = this.make.graphics({ add: false })
+    mask.fillStyle(0xffffff)
+    mask.fillRoundedRect(x, y, w, h, RADIUS + 3)
+    box.setMask(mask.createGeometryMask())
+    const { from, to, r, link } = CLOCKWORK_CHAIN
+    this.clockwork = { gears: Object.values(gears), chain, turned: 0,
+      chainPath: { p: gears[from], q: gears[to], r, link, spin: gears[from].sign * gears[from].ratio } }
+    this._turnClockwork(0)
+  }
+
+  // One gear, drawn round (0, 0): teeth, optional spokes in a dark hub ring, a light axle.
+  _drawGear(r, n, color, spokes, rot) {
+    const g = this.add.graphics()
+    const ri = r - 0.18 * r - 2, step = 2 * Math.PI / n
+    const pts = []
+    for (let k = 0; k < n; k++) {
+      const a = rot + step * k
+      for (const [f, rr] of [[0, ri], [0.12, r], [0.38, r], [0.5, ri]]) {
+        pts.push(new Phaser.Math.Vector2(rr * Math.cos(a + f * step), rr * Math.sin(a + f * step)))
+      }
+    }
+    g.fillStyle(color)
+    g.fillPoints(pts, true)
+    g.lineStyle(1.6, C.wheelShade)
+    g.strokePoints(pts, true)
+    if (spokes) {
+      const rin = ri * 0.62
+      g.fillStyle(C.wheelCopperDark)
+      g.fillCircle(0, 0, rin)
+      g.lineStyle(1.2, C.wheelShade)
+      g.strokeCircle(0, 0, rin)
+      g.lineStyle(Math.max(2.5, r * 0.16), color)
+      for (let k = 0; k < spokes; k++) {
+        const a = rot + 2 * Math.PI * k / spokes
+        g.lineBetween(0, 0, rin * Math.cos(a), rin * Math.sin(a))
+      }
+    }
+    g.fillStyle(C.wheelCopperLight)
+    g.fillCircle(0, 0, Math.max(2.2, r * 0.2))
+    g.lineStyle(1.2, C.wheelShade)
+    g.strokeCircle(0, 0, Math.max(2.2, r * 0.2))
+    return g
+  }
+
+  // The clockwork turned by `turned` (radians of the first gear since the start): every gear by its
+  // ratio and direction, the chain's links moved along their loop by the same distance.
+  _turnClockwork(turned) {
+    const cw = this.clockwork
+    cw.turned = turned
+    for (const q of cw.gears) q.g.setRotation(q.sign * q.ratio * turned)
+    const { p, q, r, link, spin } = cw.chainPath
+    const L = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / L, uy = (q.y - p.y) / L, nx = -uy, ny = ux
+    const total = 2 * L + 2 * Math.PI * r, n = Math.floor(total / link), along = total / n
+    const shift = ((-spin * turned * r) % total + total) % total   // links move with the sprocket's rim
+    const g = cw.chain
+    g.clear()
+    for (let k = 0; k < n; k++) {
+      const s = (k * along + shift) % total
+      let x, y, a
+      if (s < L) { x = p.x + nx * r + ux * s; y = p.y + ny * r + uy * s; a = Math.atan2(uy, ux) }
+      else if (s < L + Math.PI * r) {
+        const b = Math.atan2(ny, nx) - (s - L) / r
+        x = q.x + r * Math.cos(b); y = q.y + r * Math.sin(b); a = b - Math.PI / 2
+      } else if (s < 2 * L + Math.PI * r) {
+        const u = s - L - Math.PI * r
+        x = q.x - nx * r - ux * u; y = q.y - ny * r - uy * u; a = Math.atan2(-uy, -ux)
+      } else {
+        const b = Math.atan2(-ny, -nx) - (s - 2 * L - Math.PI * r) / r
+        x = p.x + r * Math.cos(b); y = p.y + r * Math.sin(b); a = b - Math.PI / 2
+      }
+      const hw = link * 0.475, ca = Math.cos(a), sa = Math.sin(a)
+      g.lineStyle(4.6, C.wheelShade)
+      g.lineBetween(x - hw * ca, y - hw * sa, x + hw * ca, y + hw * sa)
+      g.lineStyle(2.8, C.wheelChain)
+      g.lineBetween(x - hw * 0.8 * ca, y - hw * 0.8 * sa, x + hw * 0.8 * ca, y + hw * 0.8 * sa)
+    }
   }
 
   // Swap wheel: drawn on a 100-unit square round its centre, scaled to WHEEL_SIZE, on the middle of
@@ -398,7 +516,8 @@ export default class GameScene extends Phaser.Scene {
 
   // A tap on the wheel: it turns half round and the two fields travel round each other on a half
   // circle (whole fields: background and object, empty fields too) and swap places, then the board
-  // shows the new state with every field back in its place. Equal fields (e.g. both empty) travel
+  // shows the new state with every field back in its place; meanwhile the clockwork on the plate
+  // turns (_turnClockwork). Equal fields (e.g. both empty) travel
   // the same way, but the engine counts no move (noop) and the board does not change.
   _turnWheel() {
     const res = turn(this.inst, this.state)
@@ -427,6 +546,7 @@ export default class GameScene extends Phaser.Scene {
     const m = this.wheelAt
     cells.forEach((cell) => cell.setDepth(5))
     const t = { v: 0 }
+    const gear0 = this.clockwork.turned
     this.swap = this.tweens.add({
       targets: t, v: 1, duration: WHEEL_TURN_MS, ease: 'Sine.easeInOut',
       onUpdate: () => {
@@ -436,6 +556,7 @@ export default class GameScene extends Phaser.Scene {
           cell.setPosition(m.x + dx * ca - dy * sa, m.y + dy * ca + dx * sa)
           cell.setScale(1 - WHEEL_SHRINK * Math.sin(Math.PI * t.v))
         })
+        this._turnClockwork(gear0 + WHEEL_GEAR_TURN * t.v)
       },
       onComplete: finish,
     })

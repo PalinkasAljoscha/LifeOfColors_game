@@ -284,7 +284,10 @@ Special puzzles are never in the training castle.
   half round, and the two whole fields (background and object, also stone and empty fields) travel
   round each other clockwise on a flat half oval, slightly smaller half way, so they stay on the
   board (`WHEEL_ARC`, `WHEEL_SHRINK`, `WHEEL_TURN_MS`) -- also when both are equal (e.g. both empty,
-  user decision 2026-12-23): they still travel, but that turn is no move and changes nothing. A tap during the swap finishes
+  user decision 2026-12-23): they still travel, but that turn is no move and changes nothing. Under the
+  fields the plate carries a clockwork (proposal A, 2026-12-23: `CLOCKWORK`, `CLOCKWORK_CHAIN`): meshing
+  copper and brass gears at both ends and a chain between them on one side, clipped to the plate; it
+  shows while the fields travel and turns with them (`WHEEL_GEAR_TURN`); still with reduced motion. A tap during the swap finishes
   it at once and then counts. Reduce motion: the swap happens at once. Event `wheelTurn`
   `{ moved, won }`.
 - **React** (`SpecialOverlays.jsx`) — a bomb, mirror, clock or wheel (🔄) puzzle opens with a ticker line
