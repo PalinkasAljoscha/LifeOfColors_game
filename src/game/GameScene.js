@@ -87,7 +87,7 @@ const WHEEL_PLATE_OUT = 4          // the copper plate reaches this far beyond t
 const WHEEL_ARC = 0.45             // the swap path: a half oval, this x as wide across as along (a half circle
                                    //   would carry a field on the board's edge off the canvas)
 const WHEEL_SHRINK = 0.14          // ... and the fields this much smaller half way
-const WHEEL_GEAR_TURN = 0.7 * Math.PI   // the big top gear turns this far per swap (the others follow by their size)
+const WHEEL_GEAR_TURN = 0.21 * Math.PI  // the big top gear turns this far per swap (the others follow by their size); 30 % of the first 0.7 pi (user, 2026-12-23)
 // The clockwork on the wheel plate (user choice 2026-12-23, proposal A): plate units, x across and y along
 // the pair (y < 0 = the first wheel field), centre = the wheel. Gears with a `parent` mesh with it at
 // `angle` (degrees); a chain runs over the two sprockets `chain` (equal size: they turn alike).
