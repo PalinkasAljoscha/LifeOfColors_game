@@ -9,8 +9,8 @@ import { Emoji } from './Emoji.jsx'
 //   IntroTicker     the opening explanation of a bomb puzzle (the only type with one since
 //                   2026-12-25): one line of grey text between two 💣 marks (INTRO_MARKS) that passes
 //                   from right to left, visible only between the outer edges of the board's outer
-//                   cells, just above the board (over its top edge when there
-//                   is no room above), TICKER_PASSES times, then it is gone. Never takes taps.
+//                   cells, with a small gap above the board (rising over the board box
+//                   into the free space above it; over the board's top edge only when there is no room), TICKER_PASSES times, then it is gone. Never takes taps.
 //   BombWarning     a tap on the bomb that does not set it off: a glowing red warning triangle over
 //                   it, bigger on each tap, 2 s (user, 2026-12-25; no speech bubbles on the board any
 //                   more). Never takes taps (pointer-events: none).
@@ -37,6 +37,7 @@ const DUST_DRIFT_S = 40   // seconds for the dust to cross the board once (slowe
 export const TICKER_PASSES = 2
 const TICKER_PASS_MS = 7800      // one pass over the cells' width
 const TICKER_LIFT_EM = 0.3       // the line sits this much higher (about twice a full stop's height)
+const TICKER_GAP = 8             // px between the line and the board's top cells
 export const INTRO_MARKS = { bomb: '💣' }   // at both ends of the line; only the bomb has a ticker (2026-12-25)
 const TICKER_STILL_MS = 4500     // "reduce motion": the line just stands there this long
 
@@ -62,7 +63,14 @@ export function IntroTicker({ boardRef, instance, text, mark, onDone }) {
       const h = el.offsetHeight
       const lift = TICKER_LIFT_EM * parseFloat(getComputedStyle(el.firstElementChild ?? el).fontSize)
       const left = cell.x - cell.size / 2, right = last.x + last.size / 2
-      setPos({ top: Math.max(0, cell.board.top - h - 2 - lift), left, width: right - left })
+      // a clear margin above the cells; it may rise above the board box into the free space over it
+      // (up to whatever comes before the box -- the puzzle's name and moves -- skipping empty spacers)
+      const box = boardRef.current
+      let prev = box?.previousElementSibling
+      while (prev && prev.getAttribute('aria-hidden') === 'true' && prev.childElementCount === 0) prev = prev.previousElementSibling
+      const boxTop = box ? box.getBoundingClientRect().top : 0
+      const free = box ? boxTop - (prev ? prev.getBoundingClientRect().bottom : box.parentElement.getBoundingClientRect().top) : 0
+      setPos({ top: Math.max(-free, cell.board.top - h - TICKER_GAP - lift), left, width: right - left })
     }
     place()
     return () => cancelAnimationFrame(raf)
