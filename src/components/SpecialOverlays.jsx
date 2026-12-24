@@ -12,7 +12,7 @@ import { Emoji } from './Emoji.jsx'
 //                   cells, just above the board (over its top edge when there
 //                   is no room above), TICKER_PASSES times, then it is gone. Never takes taps.
 //   SpecialCallout  a speech bubble pointing at a cell: the
-//                   first tap on a blocked / clock cell, the bomb's "Oh, careful!" (with a scared
+//                   first tap on a blocked cell, the bomb's "Oh, careful!" (with a scared
 //                   face popping up and away, 2 s). Never takes taps (pointer-events: none).
 //   BoomOverlay     phase 'exploding': a cartoon starburst with BAM drawn into it (letter shapes, no
 //                   font) over most of the board, flash (the screen trembles slightly meanwhile:

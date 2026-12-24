@@ -189,9 +189,9 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   function onSpecialTap({ kind, r, c }) {
     if (kind === 'bomb') {
       showCallout({ at: [r, c], text: t('special.bombCareful'), emoji: '😱', ms: BOMB_WARN_MS })
-    } else if ((kind === 'blocked' || kind === 'clock') && !explained.current.has(kind)) {
+    } else if (kind === 'blocked' && !explained.current.has(kind)) {   // a clock tap says nothing (user, 2026-12-25)
       explained.current.add(kind)
-      showCallout({ at: [r, c], text: t(kind === 'blocked' ? 'special.blockedTap' : 'special.clockTap'), ms: TAP_CALLOUT_MS })
+      showCallout({ at: [r, c], text: t('special.blockedTap'), ms: TAP_CALLOUT_MS })
     }
   }
 

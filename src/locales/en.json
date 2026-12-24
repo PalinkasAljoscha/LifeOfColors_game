@@ -161,7 +161,6 @@
   },
   "special": {
     "blockedTap": "This field resists your magic.",
-    "clockTap": "You can't do anything here. This moves on as you transform other fields.",
     "bombCareful": "Oh, careful!",
     "bombIntro": "Watch out! One of the objects triggers the bomb.",
     "bombIntroColors": "Watch out! One of the colors triggers the bomb.",

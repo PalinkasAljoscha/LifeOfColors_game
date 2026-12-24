@@ -294,8 +294,8 @@ Special puzzles are never in the training castle.
   it at once and then counts. Reduce motion: the swap happens at once. Event `wheelTurn`
   `{ moved, won }`.
 - **React** (`SpecialOverlays.jsx`) — a bomb, mirror, clock or wheel (🔄) puzzle opens with a ticker line
-  (`special.*Intro`) passing twice above the board; the first tap on a blocked or clock field
-  explains it; bomb taps show "Oh, careful!"; an explosion shows a BAM starburst (drawn letters, no
+  (`special.*Intro`) passing twice above the board; the first tap on a blocked field
+  explains it (a clock tap shows nothing, 2026-12-25); bomb taps show "Oh, careful!"; an explosion shows a BAM starburst (drawn letters, no
   font), a slight jerky tremble, a dust cloud and a Retry button.
 - **Telemetry** — unchanged: an explosion is a click with `changed = false`; Retry is a normal
   restart. A wheel turn is not recorded at all (user decision 2026-12-19); it counts as a move only
