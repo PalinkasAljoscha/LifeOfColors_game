@@ -160,13 +160,8 @@
     "notesHint": "Schau nach und überlege, wie du also {{goal}} ins golden gerahmte Feld zaubern kannst."
   },
   "special": {
-    "blockedTap": "Dieses Feld widersteht deiner Zauberei.",
-    "bombCareful": "He, Vorsicht!",
     "bombIntro": "Vorsicht! Eines der Objekte lässt die Bombe explodieren.",
-    "bombIntroColors": "Vorsicht! Eine der Farben bringt die Bombe zum Explodieren.",
-    "mirrorIntro": "Spiegelfelder sind verschränkt: Verzaubere eines, und das andere verwandelt sich genauso.",
-    "clockIntro": "Das Uhrfeld lässt sich nicht antippen: Es dreht sich weiter, sobald du ein anderes Feld verwandelst.",
-    "wheelIntro": "Dreh am Rad, um die beiden Felder darunter zu tauschen. Jeder Tausch zählt als Zug."
+    "bombIntroColors": "Vorsicht! Eine der Farben bringt die Bombe zum Explodieren."
   },
   "wildcard": {
     "title": "Wildcard",

@@ -51,7 +51,7 @@ test('every level has its own name, in every language', () => {
     assert.equal(loc.castles.progress, undefined)
     assert.match(loc.castles.lockedHint, /\{\{count\}\}/)
     assert.equal(loc.levelScreen.cryptMotto, 'Vita Colorum', 'the crypt motto is Latin in every language')
-    assert.ok(loc.special.mirrorIntro && loc.special.clockIntro && loc.special.bombIntro)
+    assert.ok(loc.special.bombIntro && loc.special.bombIntroColors)
   }
   // the lists run out and start again
   const en = (key) => key.split('.').reduce((o, k) => o?.[k], locales[0])

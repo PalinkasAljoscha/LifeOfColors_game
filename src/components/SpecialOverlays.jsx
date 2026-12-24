@@ -6,14 +6,14 @@ import { Emoji } from './Emoji.jsx'
 
 // Overlays of the special cells on the board box (components/GameScreen.jsx; rules in
 // src/engine/engine.js tap):
-//   IntroTicker     the opening explanation of a bomb, mirror, clock or wheel puzzle: one line of grey
-//                   text between two marks (💣 bomb, 🪞 mirror, 🕰️ clock, 🔄 wheel, INTRO_MARKS) that passes
+//   IntroTicker     the opening explanation of a bomb puzzle (the only type with one since
+//                   2026-12-25): one line of grey text between two 💣 marks (INTRO_MARKS) that passes
 //                   from right to left, visible only between the outer edges of the board's outer
 //                   cells, just above the board (over its top edge when there
 //                   is no room above), TICKER_PASSES times, then it is gone. Never takes taps.
-//   SpecialCallout  a speech bubble pointing at a cell: the
-//                   first tap on a blocked cell, the bomb's "Oh, careful!" (with a scared
-//                   face popping up and away, 2 s). Never takes taps (pointer-events: none).
+//   BombWarning     a tap on the bomb that does not set it off: a glowing red warning triangle over
+//                   it, bigger on each tap, 2 s (user, 2026-12-25; no speech bubbles on the board any
+//                   more). Never takes taps (pointer-events: none).
 //   BoomOverlay     phase 'exploding': a cartoon starburst with BAM drawn into it (letter shapes, no
 //                   font) over most of the board, flash (the screen trembles slightly meanwhile:
 //                   GameScreen's boom-shake class), deliberately jerky (steps() in index.css),
@@ -37,7 +37,7 @@ const DUST_DRIFT_S = 40   // seconds for the dust to cross the board once (slowe
 export const TICKER_PASSES = 2
 const TICKER_PASS_MS = 7800      // one pass over the cells' width
 const TICKER_LIFT_EM = 0.3       // the line sits this much higher (about twice a full stop's height)
-export const INTRO_MARKS = { bomb: '💣', mirror: '🪞', clock: '🕰️', wheel: '🔄' }   // at both ends of the line
+export const INTRO_MARKS = { bomb: '💣' }   // at both ends of the line; only the bomb has a ticker (2026-12-25)
 const TICKER_STILL_MS = 4500     // "reduce motion": the line just stands there this long
 
 /** A special puzzle's explanation passing just above the board in `boardRef`, visible only between
@@ -86,50 +86,43 @@ export function IntroTicker({ boardRef, instance, text, mark, onDone }) {
   )
 }
 
-/** Speech bubble at cell `at` of the board in `boardRef` (above the cell, below it when there is
- *  no room above). `emoji`: a face that pops up next to the bubble. */
-export function SpecialCallout({ boardRef, instance, at, text, emoji = null, look }) {
-  const ref = useRef(null)
+/** The warning on a tap on the bomb (before the tap that sets it off): a glowing red triangle with a
+ *  red exclamation mark over the bomb field, popping up, rocking a little, gone after BOMB_WARN_MS.
+ *  `taps` = the taps on the bomb so far (1, 2, ...): each one bigger (BOMB_WARN_SIZES, in field
+ *  sizes). Kept inside the board's width. Never takes taps. Reduce motion: still, then gone. */
+export const BOMB_WARN_MS = 2000
+const BOMB_WARN_SIZES = [0.75, 1.15]
+export function BombWarning({ boardRef, instance, at, taps }) {
   const [pos, setPos] = useState(null)
   useLayoutEffect(() => {
-    // The board's canvas may not be there yet (a callout shown as the screen opens): try again on the
-    // next frames until it is laid out.
     let frame = 0
     let raf = 0
     const place = () => {
       const cell = cellOnScreen(boardRef.current, instance, at[0], at[1])
-      const el = ref.current
-      if (!cell || !el || cell.board.width === 0) {
+      if (!cell || cell.board.width === 0) {
         if (frame++ < 120) raf = requestAnimationFrame(place)
         return
       }
-      const h = el.offsetHeight
-      const above = cell.y - cell.size / 2 - 10 - h >= cell.board.top
-      const half = Math.min(el.offsetWidth, cell.board.width) / 2
+      const k = Math.min(Math.max(taps, 1), BOMB_WARN_SIZES.length) - 1
+      const size = cell.size * (BOMB_WARN_SIZES[k] + 0.4 * Math.max(0, taps - BOMB_WARN_SIZES.length))
+      const half = Math.min(size, cell.board.width) / 2
       const x = Math.min(Math.max(cell.x, cell.board.left + half), cell.board.left + cell.board.width - half)
-      setPos({ x, y: above ? cell.y - cell.size / 2 - 10 - h : cell.y + cell.size / 2 + 10, above, tail: cell.x - x })
+      setPos({ x, y: cell.y - cell.size * 0.3, size })
     }
     place()
     return () => cancelAnimationFrame(raf)
-  }, [boardRef, instance, at, text])
+  }, [boardRef, instance, at, taps])
+  if (!pos) return null
   return (
-    <div ref={ref} className="callout-in absolute z-20 pointer-events-none rounded-2xl px-3 py-2 shadow-xl
-                               font-sans font-bold text-sm leading-snug max-w-[78%] w-max"
-         style={{ left: pos?.x ?? -9999, top: pos?.y ?? 0, background: palette.calloutBack, color: palette.calloutInk,
-                  border: `2px solid ${palette.calloutInk}` }}
-         role="status">
-      <span>{text}</span>
-      {emoji && (
-        <span className="scared-pop absolute -right-5 -top-7 text-4xl" aria-hidden="true">
-          <Emoji e={emoji} look={look} />
-        </span>
-      )}
-      {/* the bubble's tail, pointing at the cell */}
-      <span aria-hidden="true" className="absolute w-3 h-3 rotate-45"
-            style={{ left: `calc(50% + ${pos?.tail ?? 0}px - 6px)`, background: palette.calloutBack,
-                     ...(pos?.above === false
-                       ? { top: -7, borderLeft: `2px solid ${palette.calloutInk}`, borderTop: `2px solid ${palette.calloutInk}` }
-                       : { bottom: -7, borderRight: `2px solid ${palette.calloutInk}`, borderBottom: `2px solid ${palette.calloutInk}` }) }} />
+    <div className="bomb-warn absolute z-20 pointer-events-none" role="img" aria-hidden="true"
+         style={{ left: pos.x - pos.size / 2, top: pos.y - pos.size / 2, width: pos.size, height: pos.size,
+                  '--warn-glow': palette.bombWarnRed, animationDuration: `${BOMB_WARN_MS}ms` }}>
+      <svg viewBox="0 0 100 100" width="100%" height="100%">
+        <path d="M50 8 L94 88 Q96 92 91 92 L9 92 Q4 92 6 88 Z" fill={palette.bombWarnFill}
+              stroke={palette.bombWarnRed} strokeWidth="8" strokeLinejoin="round" />
+        <rect x="44" y="34" width="12" height="34" rx="6" fill={palette.bombWarnRed} />
+        <circle cx="50" cy="80" r="6.5" fill={palette.bombWarnRed} />
+      </svg>
     </div>
   )
 }

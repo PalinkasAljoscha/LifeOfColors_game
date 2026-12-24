@@ -19,7 +19,7 @@ import { siteFor } from '../sites.js'
 import { minMovesOf, starsForWin } from '../engine/stars.js'
 import { puzzleLook, themedKey } from '../themes.js'
 import { specials } from '../engine/engine.js'
-import { SpecialCallout, IntroTicker, INTRO_MARKS, BoomOverlay, EXPLOSION_MS } from './SpecialOverlays.jsx'
+import { BombWarning, BOMB_WARN_MS, IntroTicker, INTRO_MARKS, BoomOverlay, EXPLOSION_MS } from './SpecialOverlays.jsx'
 import { GOAL_INTRO_LEVELS, GOAL_INTRO_MS } from '../config.js'
 import { INTRO_MS, addObservation, observation } from '../engine/training.js'
 import * as telemetry from '../telemetry/telemetry.js'
@@ -43,10 +43,11 @@ import * as telemetry from '../telemetry/telemetry.js'
 // object blinks on the goal field with a pointing hand, briefly (1 s) -- in the training castle
 // (INTRO_MS; not on its first puzzle, TrainingIntro explains the goal there) and in the first
 // GOAL_INTRO_LEVELS level(s) after it (GOAL_INTRO_MS, src/config.js).
-// Special cells (src/engine/engine.js, components/SpecialOverlays.jsx): a bomb, mirror or clock
-// puzzle opens with its explanation passing just above the board, twice (IntroTicker; each
-// time the puzzle is opened, not on Retry; taps do not stop it); the first tap on a blocked / clock cell (per screen) explains
-// it; a tap on the bomb shows "Oh, careful!" with a scared face (BOMB_WARN_MS). When the bomb goes
+// Special cells (src/engine/engine.js, components/SpecialOverlays.jsx): a bomb puzzle (only that
+// type, 2026-12-25) opens with its explanation passing just above the board, twice (IntroTicker; each
+// time the puzzle is opened, not on Retry; taps do not stop it); taps on blocked and clock fields
+// say nothing; a tap on the bomb shows a glowing warning triangle, bigger each tap (BombWarning,
+// BOMB_WARN_MS). When the bomb goes
 // off: the explosion (the whole screen shakes, EXPLOSION_MS), then the rubble with a Retry button --
 // the same as the Retry button on top (moves reset; telemetry: the triggering tap was a click that
 // changed nothing, the Retry a restart).
@@ -62,8 +63,6 @@ import * as telemetry from '../telemetry/telemetry.js'
 
 const LIMIT_FLASH_MS = 900    // wildcard try: the red flash over the board when the allowed moves are used up (index.css limitFlash)
 
-const TAP_CALLOUT_MS = 3500
-const BOMB_WARN_MS = 2000
 
 // The pictures of the places (sites.js): the Back button shows the place the puzzle belongs to.
 const SITE_PICTURES = import.meta.glob(['../assets/sites/*.svg', '!../assets/sites/*-land.svg', '!../assets/sites/*-locked.svg'],
@@ -80,10 +79,9 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   const [callout, setCallout] = useState(null)
   // the opening explanation of a bomb / mirror / clock puzzle is still passing
   const [ticker, setTicker] = useState(special.type in INTRO_MARKS)
-  const tickerText = { bomb: themedKey('special.bombIntro'), mirror: 'special.mirrorIntro', clock: 'special.clockIntro', wheel: 'special.wheelIntro' }[special.type]
+  const tickerText = { bomb: themedKey('special.bombIntro') }[special.type]
   const calloutKey = useRef(0)
   const [boom, setBoom] = useState(null)
-  const explained = useRef(new Set())
   const boomTimer = useRef(null)
   const [round, setRound] = useState(0)        // bumped by Retry -> remounts <Board>
   const [moves, setMoves] = useState(0)        // clicks that changed a cell
@@ -186,13 +184,9 @@ export default function GameScreen({ instance, place, training = null, pick, onP
     setCallout({ ...c, key: calloutKey.current })
   }
 
-  function onSpecialTap({ kind, r, c }) {
-    if (kind === 'bomb') {
-      showCallout({ at: [r, c], text: t('special.bombCareful'), emoji: '😱', ms: BOMB_WARN_MS })
-    } else if (kind === 'blocked' && !explained.current.has(kind)) {   // a clock tap says nothing (user, 2026-12-25)
-      explained.current.add(kind)
-      showCallout({ at: [r, c], text: t('special.blockedTap'), ms: TAP_CALLOUT_MS })
-    }
+  function onSpecialTap({ kind, r, c, taps }) {
+    // only the bomb answers a tap (a warning, bigger each time); blocked and clock fields say nothing
+    if (kind === 'bomb') showCallout({ at: [r, c], taps, ms: BOMB_WARN_MS })
   }
 
   function onBoom() {
@@ -386,8 +380,8 @@ export default function GameScreen({ instance, place, training = null, pick, onP
         )}
         {/* special cells: callouts at a cell, and the bomb's explosion / rubble (with its Retry) */}
         {callout && !boom && (
-          <SpecialCallout key={`callout-${callout.key}`} boardRef={boardBoxRef} instance={instance} at={callout.at}
-                          text={callout.text} emoji={callout.emoji ?? null} look={look} />
+          <BombWarning key={`callout-${callout.key}`} boardRef={boardBoxRef} instance={instance} at={callout.at}
+                       taps={callout.taps} />
         )}
         {ticker && !boom && (
           <IntroTicker boardRef={boardBoxRef} instance={instance} text={t(tickerText)} mark={INTRO_MARKS[special.type]}

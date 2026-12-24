@@ -160,13 +160,8 @@
     "notesHint": "Have a look to come up with a path that puts the {{goal}} into the golden frame."
   },
   "special": {
-    "blockedTap": "This field resists your magic.",
-    "bombCareful": "Oh, careful!",
     "bombIntro": "Watch out! One of the objects triggers the bomb.",
-    "bombIntroColors": "Watch out! One of the colors triggers the bomb.",
-    "mirrorIntro": "Mirror fields are entangled: transform one and the other changes the same way.",
-    "clockIntro": "The clock field can't be tapped: it moves on each time you transform another field.",
-    "wheelIntro": "Turn the wheel to swap the two fields under it. Each swap counts as a move."
+    "bombIntroColors": "Watch out! One of the colors triggers the bomb."
   },
   "wildcard": {
     "title": "Wildcard",

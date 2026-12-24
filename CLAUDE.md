@@ -293,9 +293,13 @@ Special puzzles are never in the training castle.
   shows while the fields travel and turns with them (`WHEEL_GEAR_TURN`); still with reduced motion. A tap during the swap finishes
   it at once and then counts. Reduce motion: the swap happens at once. Event `wheelTurn`
   `{ moved, won }`.
-- **React** (`SpecialOverlays.jsx`) — a bomb, mirror, clock or wheel (🔄) puzzle opens with a ticker line
-  (`special.*Intro`) passing twice above the board; the first tap on a blocked field
-  explains it (a clock tap shows nothing, 2026-12-25); bomb taps show "Oh, careful!"; an explosion shows a BAM starburst (drawn letters, no
+- **React** (`SpecialOverlays.jsx`) — only a bomb puzzle opens with a ticker line (`special.bombIntro*`)
+  passing twice above the board (user decision 2026-12-25: the other types explain themselves at
+  once). No speech bubbles on the board: taps on blocked and clock fields show nothing; a bomb tap
+  that does not set it off shows a glowing red warning triangle with a red exclamation mark over the
+  bomb (`BombWarning`), popping up, rocking and rising a little, gone after 2 s (`BOMB_WARN_MS`),
+  bigger on the 2nd tap than on the 1st (`BOMB_WARN_SIZES`; reduced motion: still); the 3rd tap sets
+  it off (`taps_to_explode` = 3 in every bomb puzzle). An explosion shows a BAM starburst (drawn letters, no
   font), a slight jerky tremble, a dust cloud and a Retry button.
 - **Telemetry** — unchanged: an explosion is a click with `changed = false`; Retry is a normal
   restart. A wheel turn is not recorded at all (user decision 2026-12-19); it counts as a move only

@@ -99,8 +99,8 @@ export const palette = {
   dustRetryBack:   '#1b1b1d',   // the Retry button on the dust (drawn translucent)
   dustRetryInk:    '#d6d4d1',   // its text and frame, grey
   bombTicker:      '#84878f',   // the bomb puzzle's passing warning line: grey, as dark as still reads on the navy
-  calloutBack:     '#fffbea',   // speech bubbles / callouts on the board
-  calloutInk:      '#1a1a2e',
+  bombWarnRed:     '#ff2d2d',   // the bomb's warning triangle (BombWarning): edge, exclamation mark, glow
+  bombWarnFill:    'rgba(26, 26, 46, 0.6)',   // ... its inside
 
   // ── Castle map (home screen, components/CastleMap.jsx) ──
   mapGrass:          '#3f6b3a',

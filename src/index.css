@@ -219,16 +219,19 @@ body {
 @keyframes tickerPass { from { transform: translateX(var(--from)); } to { transform: translateX(-100%); } }
 .ticker-pass { animation: tickerPass var(--pass-time) linear var(--passes) both; }
 @media (prefers-reduced-motion: reduce) { .ticker-pass { animation: none; } }
-@keyframes calloutIn { from { opacity: 0; transform: translate(-50%, 6px) scale(0.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
-.callout-in { animation: calloutIn 0.18s ease-out both; }
-@keyframes scaredPop {
-  0% { opacity: 0; transform: scale(0.3); }
-  12% { opacity: 1; transform: scale(1.2); }
-  20% { transform: scale(1); }
-  80% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.4); }
+/* The bomb's warning triangle (BombWarning): pops up glowing, rocks and rises a little, fades. */
+@keyframes bombWarn {
+  0%   { opacity: 0; transform: translateY(4px) scale(0.4) rotate(0deg);   filter: drop-shadow(0 0 2px var(--warn-glow)); }
+  12%  { opacity: 1; transform: translateY(0) scale(1.15) rotate(0deg);   filter: drop-shadow(0 0 10px var(--warn-glow)); }
+  22%  { transform: translateY(-2px) scale(1) rotate(-7deg);              filter: drop-shadow(0 0 6px var(--warn-glow)); }
+  36%  { transform: translateY(-4px) scale(1) rotate(6deg);               filter: drop-shadow(0 0 12px var(--warn-glow)); }
+  50%  { transform: translateY(-6px) scale(1) rotate(-4deg);              filter: drop-shadow(0 0 6px var(--warn-glow)); }
+  64%  { transform: translateY(-8px) scale(1) rotate(3deg);               filter: drop-shadow(0 0 12px var(--warn-glow)); }
+  80%  { opacity: 1; transform: translateY(-10px) scale(1) rotate(0deg);  filter: drop-shadow(0 0 8px var(--warn-glow)); }
+  100% { opacity: 0; transform: translateY(-14px) scale(0.85) rotate(0deg); filter: drop-shadow(0 0 2px var(--warn-glow)); }
 }
-.scared-pop { animation: scaredPop 2s ease-in-out both; }
+.bomb-warn { animation: bombWarn 2s ease-in-out both; }
+@media (prefers-reduced-motion: reduce) { .bomb-warn { animation: none; filter: drop-shadow(0 0 8px var(--warn-glow)); } }
 @media (prefers-reduced-motion: reduce) {
   .boom-shake, .boom-pop, .boom-flicker, .dust-drift { animation: none; }
 }
