@@ -2,8 +2,9 @@
 // match the puzzle's rule table.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ruleClasses, countLabel } from '../src/engine/ruleClasses.js'
-import { TABLE_ORDER } from '../src/engine/engine.js'
+import { readFileSync } from 'node:fs'
+import { ruleClasses, mergeClasses, countLabel } from '../src/engine/ruleClasses.js'
+import { TABLE_ORDER, isPlayable } from '../src/engine/engine.js'
 
 // A rule written out by 10 classes (as the factory exports them), and its 165-letter table.
 const CLASSES = [
@@ -52,4 +53,42 @@ test('count labels: none left out, exact numbers, open and closed ranges', () =>
   assert.deepEqual(countLabel([1, null]), { label: '1+' })
   assert.deepEqual(countLabel([1, 3]), { label: '1–3' })
   assert.deepEqual(countLabel([0, null]), { label: '0+' })
+})
+
+const only = (G, to, more = {}) => ({ O: [0, 0], B: [0, 0], G, to, ...more })
+
+test('classes that say the same are merged to an at-least count', () => {
+  assert.deepEqual(mergeClasses([only([1, 1], 'O'), only([2, null], 'O')]), [only([1, null], 'O')])
+  assert.deepEqual(mergeClasses([only([2, null], 'O'), only([1, 1], 'O')]), [only([1, null], 'O')])
+  // three in a row, in any order
+  assert.deepEqual(mergeClasses([only([1, 1], 'O'), only([2, 2], 'O'), only([3, null], 'O')]), [only([1, null], 'O')])
+  // with another color that is the same in both
+  const B = [1, null]
+  assert.deepEqual(mergeClasses([only([1, 1], 'O', { B }), only([2, null], 'O', { B })]), [only([1, null], 'O', { B })])
+})
+
+test('not merged: another result, other neighbors, none of it, a closed range', () => {
+  const kept = (...classes) => assert.deepEqual(mergeClasses(classes), classes)
+  kept(only([1, 1], 'O'), only([2, null], 'B'))
+  kept(only([1, 1], 'O'), only([2, null], 'O', { B: [1, null] }))
+  kept(only([0, 0], 'O'), only([1, null], 'O'))
+  kept(only([1, 1], 'O'), only([2, 2], 'O'), only([3, null], 'B'))
+  kept(only([1, 1], 'O'), only([3, null], 'O'))
+})
+
+test('catalog: every shown rule set is exactly the rule table, with no closed range', () => {
+  const dir = new URL('../public/catalog/', import.meta.url)
+  const index = JSON.parse(readFileSync(new URL('index.json', dir)))
+  const all = JSON.parse(readFileSync(new URL(index.file, dir))).instances.filter(isPlayable)
+  for (const p of all) {
+    const shown = ruleClasses(p)
+    if (!shown) continue          // no classes: the notebook shows observations
+    assert.equal(new Set(shown.map((c) => c.key)).size, shown.length, p.name)
+    TABLE_ORDER.forEach(([o, b, g], i) => {
+      const hits = shown.filter((c) => inside(o, c.O) && inside(b, c.B) && inside(g, c.G))
+      // unchanged fields are left out; every other one is in exactly one shown class
+      assert.deepEqual(hits.map((c) => c.to), p.rule.table[i] === 'X' ? [] : [p.rule.table[i]], `${p.name} ${o},${b},${g}`)
+    })
+    for (const c of shown) for (const k of ['O', 'B', 'G']) assert.ok(c[k][1] === null || c[k][1] === c[k][0], p.name)
+  }
 })

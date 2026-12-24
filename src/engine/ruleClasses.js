@@ -7,6 +7,9 @@
 // rule.table. So the classes are trusted only when they match that table exactly (every count
 // triple in exactly one class, with the table's letter); otherwise ruleClasses returns null and
 // the notebook falls back to observations.
+//
+// For reading, classes that say the same are then merged (mergeClasses): "1 crown -> troll" and
+// "2+ crowns -> troll" are shown as "1+ crowns -> troll". Display only; the catalog keeps the classes.
 
 import { TABLE_ORDER } from './engine.js'
 
@@ -17,7 +20,39 @@ const isBound = (b) => Array.isArray(b) && b.length === 2 && Number.isInteger(b[
   (b[1] === null || (Number.isInteger(b[1]) && b[1] >= b[0]))
 const inside = (v, [lo, hi]) => v >= lo && (hi === null || v <= hi)
 
-/** The puzzle's rule classes that change a field, checked against its table and sorted for
+const sameBound = (a, b) => a[0] === b[0] && a[1] === b[1]
+
+/** Two classes as one, or null: the same new state, the same counts of two colors, and counts of
+ *  the third that join up to an at-least count ('1' and '2+' -> '1+'). Never merged: "none of it"
+ *  with some (a color left out of a card means none of it), and counts that would give a closed
+ *  range ('1' and '2' -> '1–2', a label no card uses). */
+function joined(a, b) {
+  if (a.to !== b.to) return null
+  const differ = COLORS.filter((k) => !sameBound(a[k], b[k]))
+  if (differ.length !== 1) return null
+  const k = differ[0]
+  const [low, high] = a[k][0] < b[k][0] ? [a[k], b[k]] : [b[k], a[k]]
+  if (low[0] === 0 || high[1] !== null || low[1] === null || low[1] + 1 !== high[0]) return null
+  return { ...a, [k]: [low[0], null] }
+}
+
+/** The same rule in fewer classes: joins pairs (see joined) until none is left. */
+export function mergeClasses(classes) {
+  const out = [...classes]
+  for (let i = 0; i < out.length; i += 1) {
+    for (let j = i + 1; j < out.length; j += 1) {
+      const both = joined(out[i], out[j])
+      if (!both) continue
+      out[i] = both
+      out.splice(j, 1)
+      i = -1            // the joined class may join another one: start over
+      break
+    }
+  }
+  return out
+}
+
+/** The puzzle's rule classes that change a field, merged where they say the same, checked against its table and sorted for
  *  reading (fewest neighbor colors first; then orange, blue, green; then the smaller counts), or
  *  null when the puzzle has none or they do not match the table. Each: { key, O, B, G, to }. */
 export function ruleClasses(inst) {
@@ -32,8 +67,7 @@ export function ruleClasses(inst) {
   }
   const present = (c) => COLORS.map((k) => (c[k][1] === 0 ? 0 : 1))
   const order = (c) => [present(c).reduce((a, v) => a + v, 0), ...present(c).map((v) => 1 - v), ...COLORS.map((k) => c[k][0])]
-  return classes
-    .filter((c) => c.to !== 'X')
+  return mergeClasses(classes.filter((c) => c.to !== 'X'))
     .map((c, i) => ({ key: `c${i}`, O: c.O, B: c.B, G: c.G, to: c.to }))
     .sort((a, b) => {
       const x = order(a), y = order(b)

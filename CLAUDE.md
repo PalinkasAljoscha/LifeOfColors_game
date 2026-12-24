@@ -216,7 +216,9 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     the same notebook at the bottom of the screen, every observation noted silently, no note
     animation; `rules` = the notebook ("Rules", `training.rules`) shows the puzzle's full rule set
     from its `rule_classes` (`engine/ruleClasses.js`: trusted only when they match `rule.table`,
-    else the puzzle falls back to `observations`; an exact count as that many objects, an at-least count as
+    else the puzzle falls back to `observations`; classes that say the same are merged for display,
+    `mergeClasses`: 1 and 2+ -> 1+, never with "none of it" and never to a closed range like 1–2;
+    an exact count as that many objects, an at-least count as
     the object stacked three times with a "2+" tag; unchanged classes are left out); `off` = no notebook, the board takes the space and a small "Notebook options" link
     (`game.notebookOptions`) at the bottom opens the settings. The
     training castle always keeps its notebook and note animation, whatever the setting. The notebook's colors follow the 📓
