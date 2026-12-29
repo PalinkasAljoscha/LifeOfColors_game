@@ -49,6 +49,8 @@ export const palette = {
   notePaper:     '#fbf3d5',
   noteLine:      '#e3d6a6',
   noteInk:       '#4a3b2a',
+  bookRule:      '#d3c388',    // the leaderboard's ruled lines (a page like the notebook's)
+  bookMine:      '#f9eab0',    // ... and the player's own line on it
   noteHighlight: '#f1c40f',
   noteFrame:     '#a8946a',    // thin frame around each noted transformation
   noteGlow:      '#ffffff',    // note animation: strong highlight of the neighbours (drawn at 42 %)

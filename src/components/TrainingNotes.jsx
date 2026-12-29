@@ -149,7 +149,7 @@ export const NoteCard = forwardRef(function NoteCard({ obs, look, className = ''
 
 // Spiral binding: a row of metal rings over the top edge (of the cover or the open page).
 // small: the closed notebook (30 % smaller than the open page): fewer rings, closer to the edges
-function Spiral({ small = false }) {
+export function Spiral({ small = false }) {
   return (
     <span className={`absolute ${small ? 'inset-x-3' : 'inset-x-4'} -top-2 flex justify-between pointer-events-none`} aria-hidden="true">
       {Array.from({ length: small ? SMALL_RINGS : RINGS }, (_, i) => (

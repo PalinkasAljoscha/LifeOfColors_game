@@ -66,25 +66,35 @@ export function mayOffer({ state, solves, points, hasRow }) {
 /** The offer was shown: the bookkeeping after it. */
 export const afterOffer = (state, solves, rank) => ({ offers: state.offers + 1, solvesAtOffer: solves, rankAtOffer: rank })
 
+/** Points as the board writes them: ' between the thousands, in every language (1240 -> 1'240). */
+export const formatPoints = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, "'")
+
 /** The rows the pop-up lists (no other text): the top TOP rows, and the player's own place --
  *  `entry` = the player's own row or the name field to claim the place their points take.
  *  top = fetchTop's rows; rank = fetchRank's (own row left out; null = beyond KEEP);
  *  name = the player's row name (null = no row); canClaim = may enter a name now.
  *  Inside the top TOP the entry goes in at its rank and the rows below move down one (the last
  *  one drops out); further down it follows a gap. A row already in the top (mine) is the entry.
+ *  All TOP places are always listed: the free ones as empty rows (also while loading).
  *  Items: { kind: 'row', rank, name, points, mine } | { kind: 'gap' } |
- *  { kind: 'claim', rank, points } (rank null = beyond KEEP: shown as KEEP+). */
+ *  { kind: 'empty', rank } | { kind: 'claim', rank, points } (rank null = beyond KEEP: shown as KEEP+). */
 export function boardRows({ top, rank, name = null, points = 0, canClaim = false }) {
   const rows = (top ?? []).map((r) => ({ kind: 'row', rank: r.rank, name: r.name, points: r.points, mine: Boolean(r.mine) }))
-  if (rows.some((r) => r.mine)) return rows
+  if (rows.some((r) => r.mine)) return withEmpty(rows)
   let entry = null
   if (canClaim && Number.isInteger(rank)) entry = { kind: 'claim', rank, points }
   else if (name !== null && points > 0 && rank !== undefined) entry = { kind: 'row', rank, name, points, mine: true }
-  if (!entry) return rows
+  if (!entry) return withEmpty(rows)
   if (Number.isInteger(entry.rank) && entry.rank <= TOP) {
     const above = rows.filter((r) => r.rank < entry.rank)
     const below = rows.filter((r) => r.rank >= entry.rank).map((r) => ({ ...r, rank: r.rank + 1 }))
-    return [...above, entry, ...below].slice(0, TOP)
+    return withEmpty([...above, entry, ...below].slice(0, TOP))
   }
-  return [...rows, { kind: 'gap' }, entry]
+  return [...withEmpty(rows), { kind: 'gap' }, entry]
+}
+
+/** The rows, filled up to TOP with the free places. */
+function withEmpty(rows) {
+  const free = Math.max(0, TOP - rows.length)
+  return [...rows, ...Array.from({ length: free }, (_, i) => ({ kind: 'empty', rank: rows.length + i + 1 }))]
 }

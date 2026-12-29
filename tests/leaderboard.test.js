@@ -68,7 +68,16 @@ test('boardRows: the own place goes in at its rank, or after a gap', async () =>
   // own row already in the top: just the top, framed there
   const mine = top.map((r) => ({ ...r, mine: r.rank === 2 }))
   assert.equal(kinds(boardRows({ top: mine, rank: 2, name: 'p2', points: 990 })), '1 2* 3 4 5 6 7 8 9 10')
-  // empty board: the claim is place 1; loading (top undefined): nothing
-  assert.equal(kinds(boardRows({ top: [], rank: 1, points: 3, canClaim: true })), 'claim1')
-  assert.equal(kinds(boardRows({ top: undefined, rank: undefined, points: 3, canClaim: true })), '')
+  // free places are empty rows: empty board (the claim is place 1), one row, loading (top undefined)
+  assert.equal(kinds(boardRows({ top: [], rank: 1, points: 3, canClaim: true })), 'claim1 empty2 empty3 empty4 empty5 empty6 empty7 empty8 empty9 empty10')
+  const one = top.slice(0, 1)
+  assert.equal(kinds(boardRows({ top: one, rank: 2, points: 3, canClaim: true })), '1 claim2 empty3 empty4 empty5 empty6 empty7 empty8 empty9 empty10')
+  assert.equal(kinds(boardRows({ top: one, rank: 1, points: 0 })), '1 empty2 empty3 empty4 empty5 empty6 empty7 empty8 empty9 empty10')
+  assert.equal(kinds(boardRows({ top: one.map((r) => ({ ...r, mine: true })), rank: 1, name: 'p1', points: 9 })), '1* empty2 empty3 empty4 empty5 empty6 empty7 empty8 empty9 empty10')
+  assert.equal(kinds(boardRows({ top: undefined, rank: undefined, points: 3, canClaim: true })), 'empty1 empty2 empty3 empty4 empty5 empty6 empty7 empty8 empty9 empty10')
+})
+
+test("formatPoints: ' between the thousands", async () => {
+  const { formatPoints } = await import('../src/engine/leaderboard.js')
+  assert.deepEqual([0, 318, 1000, 12405, 1234567].map(formatPoints), ['0', '318', "1'000", "12'405", "1'234'567"])
 })

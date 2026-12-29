@@ -180,7 +180,7 @@
   },
   "leaderboard": {
     "title": "Bestenliste",
-    "publicTag": "(öffentlich)",
+    "publicTag": "(public)",
     "namePlaceholder": "Dein Name",
     "enter": "Eintragen",
     "close": "Schließen"
