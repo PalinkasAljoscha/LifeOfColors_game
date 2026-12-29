@@ -18,9 +18,10 @@ import { SettingsIcon } from './SettingsDialog.jsx'
 //                 notes; a tap anywhere slides it down again.
 //   NoteCard      one note (a framed transformation), as in the notebook.
 
-// Handwriting for the notebook's title: fonts already on the device (no font download -- the app
-// makes no third-party requests). Segoe Print (Windows), Bradley Hand (macOS / iOS), else cursive.
-export const HANDWRITING = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive'
+// Handwriting (the notebook's titles, the leaderboard, the end of the training path): Patrick Hand,
+// bundled with the app (@fontsource/patrick-hand, imported in main.jsx) -- never loaded from another
+// server. Letters it does not have, or until it is loaded: a handwriting font of the device.
+export const HANDWRITING = '"Patrick Hand", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive'
 const SLIDE_MS = 300   // the open page sliding up / down
 const RINGS = 11       // spiral rings along the top edge
 const SMALL_RINGS = 8  // ... of the closed notebook

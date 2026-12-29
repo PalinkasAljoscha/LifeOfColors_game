@@ -87,9 +87,9 @@ export default function LeaderboardDialog({ points, onClose }) {
         {/* the rings stand out over the cover's top edge */}
         <div className="absolute inset-x-0 -top-2 pointer-events-none"><Spiral /></div>
         <div className="mb-2 flex items-center gap-2">
-          <h2 id="lb-title" className="min-w-0 flex-1 text-[clamp(1.25rem,6.6vw,1.75rem)] leading-tight" style={nameFont}>
+          <h2 id="lb-title" className="min-w-0 flex-1 text-[clamp(1.35rem,7.2vw,2rem)] leading-tight" style={nameFont}>
             <span className="whitespace-nowrap"><span aria-hidden="true">🏆 </span>{t('leaderboard.title')}</span>{' '}
-            <span className=" text-base opacity-65 whitespace-nowrap">{t('leaderboard.publicTag')}</span>
+            <span className=" text-[0.62em] opacity-65 whitespace-nowrap">{t('leaderboard.publicTag')}</span>
           </h2>
           <button onClick={onClose} aria-label={t('leaderboard.close')}
                   className="w-9 h-9 shrink-0 rounded-full font-black active:scale-95 transition-transform"
@@ -111,7 +111,7 @@ export default function LeaderboardDialog({ points, onClose }) {
                   <form className="min-w-0 flex-1 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); enter() }}>
                     <input value={name} onChange={(e) => { setName(e.target.value.slice(0, NAME_MAX + 4)); setFailed(false) }}
                            maxLength={NAME_MAX + 4} autoFocus enterKeyHint="done" aria-label={t('leaderboard.namePlaceholder')}
-                           className="min-w-0 flex-1 h-8 bg-transparent border-b-2 px-1 text-xl outline-none"
+                           className="min-w-0 flex-1 h-8 bg-transparent border-b-2 px-1 text-2xl outline-none"
                            style={{ ...nameFont, borderColor: nameBad ? palette.limitRed : palette.noteFrame, color: nameBad ? palette.limitRed : palette.noteInk }} />
                     <span className="shrink-0 font-black tabular-nums">{formatPoints(r.points)}</span>
                     <button type="submit" disabled={!nameOk(typed) || busy} aria-label={t('leaderboard.enter')}
@@ -126,7 +126,7 @@ export default function LeaderboardDialog({ points, onClose }) {
             return (
               <li key={`r${k}`} className="h-[2.6rem] shrink-0 flex items-center gap-2 px-2" style={r.mine ? own : line}>
                 {place(r.rank)}
-                <span className="min-w-0 flex-1 truncate text-xl" style={nameFont}>{r.name}</span>
+                <span className="min-w-0 flex-1 truncate text-2xl leading-tight" style={nameFont}>{r.name}</span>
                 <span className="shrink-0 font-black tabular-nums">{formatPoints(r.points)}</span>
               </li>
             )

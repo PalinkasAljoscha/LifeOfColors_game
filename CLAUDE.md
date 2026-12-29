@@ -73,8 +73,8 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
   (not "sites"), puzzles are "solved".
 - **Asset paths** — relative only; `import.meta.env.BASE_URL` for files in `public/`.
 - **Fonts and resources** — never load anything from another server. The app font is Arial Black;
-  the only bundled fonts are Cinzel (crypt motto) and Mystery Quest (training sign and stamp), via npm
-  `@fontsource/*`.
+  the only bundled fonts are Cinzel (crypt motto), Mystery Quest (training sign and stamp) and Patrick
+  Hand (handwriting: notebook titles, leaderboard, end of the training path), via npm `@fontsource/*`.
 - **Engine** — game rules live ONLY in `src/engine/engine.js`. Any behavior change needs the same
   change in the factory's `instance.py` first, a new export with new golden vectors, and a new
   feature tag if it adds a variation. The scene calls `tap` for every tap, never `applyClick`
