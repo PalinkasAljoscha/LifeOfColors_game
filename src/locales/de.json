@@ -11,7 +11,7 @@
     "loadError": "Die Puzzles konnten nicht geladen werden. Bitte prüfe deine Verbindung und lade die Seite neu.",
     "privacyBefore": "Keine Cookies. Fortschritt wird im Browser gespeichert (",
     "privacyLink": "ein-/ausschalten",
-    "privacyAfter": "). Telemetrie wird nur ohne identifizierende Daten erhoben. Namen in der Bestenliste sind öffentlich.",
+    "privacyAfter": "). Telemetrie wird nur ohne identifizierende Daten erhoben. Namen in der Rangliste sind öffentlich.",
     "more": "Mehr"
   },
   "game": {
@@ -179,7 +179,7 @@
     "skip": "Level überspringen"
   },
   "leaderboard": {
-    "title": "Bestenliste",
+    "title": "Rangliste",
     "publicTag": "(public)",
     "namePlaceholder": "Dein Name",
     "enter": "Eintragen",
