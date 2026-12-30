@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ruleClasses, mergeClasses, countLabel } from '../src/engine/ruleClasses.js'
+import { ruleClasses, mergeClasses, countLabel, notebookRules, usedRule } from '../src/engine/ruleClasses.js'
 import { TABLE_ORDER, isPlayable } from '../src/engine/engine.js'
 
 // A rule written out by 10 classes (as the factory exports them), and its 165-letter table.
@@ -47,6 +47,19 @@ test('no classes, or classes that do not match the table: null', () => {
   assert.equal(ruleClasses(inst(CLASSES, tableOf(CLASSES).slice(1))), null)
 })
 
+test('notebookRules: none for a puzzle without a notebook', () => {
+  assert.equal(notebookRules(inst(CLASSES)).length, 9)
+  assert.equal(notebookRules({ ...inst(CLASSES), no_notebook: true }), null)
+  assert.equal(notebookRules(inst([])), null)
+})
+
+test('usedRule: the shown rule a move used, also a merged one', () => {
+  const rules = ruleClasses(inst(CLASSES))
+  assert.deepEqual(usedRule(rules, { O: 0, B: 3, G: 0 }), rules.find((c) => c.B[0] === 1 && c.G[1] === 0))
+  assert.equal(usedRule(rules, { O: 1, B: 1, G: 0 }), null)      // changes nothing: not in the notebook
+  assert.equal(usedRule(null, { O: 1, B: 0, G: 0 }), null)
+})
+
 test('count labels: none left out, exact numbers, open and closed ranges', () => {
   assert.equal(countLabel([0, 0]), null)
   assert.deepEqual(countLabel([2, 2]), { exact: 2 })
@@ -82,7 +95,7 @@ test('catalog: every shown rule set is exactly the rule table, with no closed ra
   const all = JSON.parse(readFileSync(new URL(index.file, dir))).instances.filter(isPlayable)
   for (const p of all) {
     const shown = ruleClasses(p)
-    if (!shown) continue          // no classes: the notebook shows observations
+    if (!shown) { assert.ok(p.retired, `${p.name}: a live puzzle needs its rules`); continue }
     assert.equal(new Set(shown.map((c) => c.key)).size, shown.length, p.name)
     TABLE_ORDER.forEach(([o, b, g], i) => {
       const hits = shown.filter((c) => inside(o, c.O) && inside(b, c.B) && inside(g, c.G))

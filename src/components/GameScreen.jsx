@@ -4,15 +4,13 @@ import Board from './Board.jsx'
 import { boardCanvasSize } from '../game/GameScene.js'
 import WinCelebration from './WinCelebration.jsx'
 import RulesDialog from './RulesDialog.jsx'
-import NotebookOpen, { NotebookPeek } from './TrainingNotes.jsx'
+import NotebookOpen, { NotebookPeek, RuleGlow } from './TrainingNotes.jsx'
 import NoteFlight from './NoteFlight.jsx'
 import TrainingIntro, { INTRO_STEPS } from './TrainingIntro.jsx'
 import { markSolved } from '../engine/catalog.js'
-import { castleStars, progressTotals, recordWildcard, notebookMode } from '../engine/progress.js'
-import { ruleClasses } from '../engine/ruleClasses.js'
+import { castleStars, progressTotals, recordWildcard } from '../engine/progress.js'
+import { notebookRules, usedRule } from '../engine/ruleClasses.js'
 import { palette } from '../theme.js'
-import { useProgress } from '../hooks/useProgress.js'
-import SettingsDialog from './SettingsDialog.jsx'
 import { WILDCARD_STARS } from '../wildcards.js'
 import { UNLOCK_STARS } from '../config.js'
 import { siteFor } from '../sites.js'
@@ -21,7 +19,7 @@ import { puzzleLook, themedKey } from '../themes.js'
 import { specials } from '../engine/engine.js'
 import { BombWarning, BOMB_WARN_MS, IntroTicker, INTRO_MARKS, BoomOverlay, EXPLOSION_MS } from './SpecialOverlays.jsx'
 import { GOAL_INTRO_LEVELS, GOAL_INTRO_MS } from '../config.js'
-import { INTRO_MS, addObservation, observation } from '../engine/training.js'
+import { INTRO_MS, observation } from '../engine/training.js'
 import * as telemetry from '../telemetry/telemetry.js'
 
 // The goal colour as the board draws it in this game's look: its emoji, or a small colour square.
@@ -31,10 +29,9 @@ import * as telemetry from '../telemetry/telemetry.js'
 // `place`: the name of the castle it belongs to (only in the Back button's label; the screen shows
 // just the puzzle's name with its colour tile).
 // `training`: null, or in the training castle { day (the puzzle's place in the plan, 1-based),
-// ids (every training puzzle), next (name of the castle it opens) } -- board helps, the notebook of
-// observed transformations (src/engine/training.js; the notes survive Retry, the rules stay the
-// same; a new one is taken down by the note animation, components/NoteFlight.jsx, and lands in
-// the notebook at the bottom of the screen, which opens only when tapped) and the training texts of
+// ids (every training puzzle), next (name of the castle it opens) } -- board helps, the note animation
+// (the first time a move uses a rule: what happened flies into the notebook, components/NoteFlight.jsx,
+// and the notebook's own rule for it glows for a moment, RuleGlow; not again after Retry) and the training texts of
 // the win animation ("Passed training day X"; "Training complete" for the win that completes the plan,
 // which also brings down the copper plate on its chains, as a place's 20th star does).
 // A win plays the win animation (components/WinCelebration.jsx) over the board; afterwards the board
@@ -51,15 +48,9 @@ import * as telemetry from '../telemetry/telemetry.js'
 // off: the explosion (the whole screen shakes, EXPLOSION_MS), then the rubble with a Retry button --
 // the same as the Retry button on top (moves reset; telemetry: the triggering tap was a click that
 // changed nothing, the Retry a restart).
-// Notebook in the other places (not the training castle), by the setting (engine/progress.js
-// notebookMode, components/SettingsDialog.jsx; also opened from the gear on the open notebook,
-// and a change there applies at once):
-//   'observations'  the same notebook at the bottom of the screen; every observed transformation
-//                   is noted silently (no note animation)
-//   'rules'         the notebook shows the puzzle's full rule set (engine/ruleClasses.js); a
-//                   puzzle without matching rule classes falls back to 'observations'
-//   'off'           no notebook; the board takes the space
-// The training castle always keeps its notebook with the note animation.
+// Notebook: always shows all rules of the puzzle (engine/ruleClasses.js notebookRules), in training too.
+// The puzzles the factory marked with `no_notebook` (the bottom row / the table of a place's workshop) have
+// none, and nothing is noted: where the notebook would be, a grey line says so.
 
 const LIMIT_FLASH_MS = 900    // wildcard try: the red flash over the board when the allowed moves are used up (index.css limitFlash)
 
@@ -106,22 +97,14 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   // The theme's per-game choices (objects, candy colour): random, but fixed per puzzle -- the same
   // puzzle always looks the same (themes.js puzzleLook).
   const [look] = useState(() => puzzleLook(instance.id))
-  const [notes, setNotes] = useState([])         // observed transformations, in order
-  useProgress()                                // re-render when the setting changes
-  const [allRules] = useState(() => (training ? null : ruleClasses(instance)))
-  const setting = training ? 'training' : notebookMode()
-  const mode = setting === 'rules' && !allRules ? 'observations' : setting
-  const notebook = mode !== 'off'
-  const rules = mode === 'rules' ? allRules : null
-  const [showSettings, setShowSettings] = useState(false)
-  // the notebook switched off from the settings while open: it closes (and stays closed if switched back)
-  useEffect(() => { if (!notebook) { setNotesOpen(false); setNotesShown(false) } }, [notebook])
-  const notebookTitle = rules ? t('training.rules') : null
-  const [notesOpen, setNotesOpen] = useState(false)   // training: the notebook is open (tapped)
+  const [rules] = useState(() => notebookRules(instance))   // null: no notebook
+  const [notesOpen, setNotesOpen] = useState(false)   // the notebook is open (tapped)
   const [notesShown, setNotesShown] = useState(false) // ... and its page is on screen (incl. sliding down)
   const [flights, setFlights] = useState([])          // training: note animations to play, in order
   const [rollBump, setRollBump] = useState(0)         // training: bumped when a note lands in the notebook
-  const pendingRef = useRef([])                       // observations noted or on their way (no repeats)
+  const [glow, setGlow] = useState(null)              // training: { rule, id }: the notebook's rule glowing over its cover
+  const [lastRule, setLastRule] = useState(null)      // training: key of the rule used last for the first time (marked when the notebook opens)
+  const usedRef = useRef(new Set())                   // training: keys of the rules used so far (each is shown once)
   const flightId = useRef(0)
   const boardBoxRef = useRef(null)
   const boardSize = boardCanvasSize(instance)
@@ -136,24 +119,22 @@ export default function GameScreen({ instance, place, training = null, pick, onP
   const nextIntro = () => setIntroStep((s) => (s === null || s + 1 >= INTRO_STEPS ? null : s + 1))
 
   function openNotes() {
-    flushFlights()   // notes still on their way are written at once, so the notebook shows them
+    flushFlights()
     setNotesOpen(true)
   }
   function closeNotes() {
     setNotesOpen(false)
   }
-  // A note animation finished: its observation goes into the notebook.
+  // A note animation finished: the card is in the notebook, and the notebook's rule for it glows.
   function landed(job) {
     setFlights((q) => q.filter((j) => j.id !== job.id))
-    setNotes((prev) => addObservation(prev, job.obs).notes)
+    setGlow({ rule: job.rule, id: job.id })
     setRollBump((n) => n + 1)
   }
-  // Stop all note animations (win, Retry, notebook opened): their observations are noted at once.
+  // Stop all note animations (win, Retry, notebook opened).
   function flushFlights() {
-    setFlights((q) => {
-      if (q.length) setNotes((prev) => q.reduce((n, j) => addObservation(n, j.obs).notes, prev))
-      return []
-    })
+    setFlights([])
+    setGlow(null)
   }
 
   // Telemetry: one play per puzzle opened (Retry stays in the same play).
@@ -232,20 +213,16 @@ export default function GameScreen({ instance, place, training = null, pick, onP
     if (changed) {
       movesRef.current += 1
       setMoves(movesRef.current)
+      if (!training) return
+      // the first time a rule is used: the note animation; a rule used before shows nothing
       const obs = observation(rule, color)
-      if (!training) {
-        // other places: noted silently, no animation
-        setNotes((prev) => addObservation(prev, obs).notes)
-      } else {
-        // Only a NEW transformation is taken down (note animation, then into the notebook); a known
-        // one shows nothing.
-        const added = addObservation(pendingRef.current, obs)
-        if (added.isNew) {
-          pendingRef.current = added.notes
-          flightId.current += 1
-          setFlights((q) => [...q, { id: flightId.current, obs, r, c, board }])
-        }
-      }
+      const used = usedRule(rules, obs.counts)
+      if (!used || usedRef.current.has(used.key)) return
+      usedRef.current.add(used.key)
+      setLastRule(used.key)
+      flightId.current += 1
+      setGlow(null)
+      setFlights((q) => [...q, { id: flightId.current, obs, rule: used, r, c, board }])
     }
   }
 
@@ -358,12 +335,12 @@ export default function GameScreen({ instance, place, training = null, pick, onP
           : <span className="shrink-0 text-game-score">{t('game.moves', { count: moves })}</span>}
       </div>
 
-      {/* training: the free space goes above the board and into the notebook below it (up to its
+      {/* the free space goes above the board and into the notebook below it (up to its
           maximum height), so the notebook starts right at the board's lower edge and reaches the
           screen bottom (the board box has the board's aspect ratio) */}
-      {notebook && <div className="flex-1 min-h-0" aria-hidden="true" />}
-      <div ref={boardBoxRef} className={notebook ? 'min-h-0 mt-2 relative w-full shrink' : 'flex-1 min-h-0 mt-2 relative'}
-           style={notebook ? { aspectRatio: `${boardSize.width} / ${boardSize.height}`, maxWidth: '100%' } : undefined}>
+      <div className="flex-1 min-h-0" aria-hidden="true" />
+      <div ref={boardBoxRef} className="min-h-0 mt-2 relative w-full shrink"
+           style={{ aspectRatio: `${boardSize.width} / ${boardSize.height}`, maxWidth: '100%' }}>
         <Board key={round} instance={instance} look={look} training={training !== null}
                goalIntro={goalIntro} onClick={onClick} onWon={onWon}
                onSpecialTap={onSpecialTap} onBoom={onBoom} onWheelTurn={onWheelTurn} />
@@ -404,18 +381,19 @@ export default function GameScreen({ instance, place, training = null, pick, onP
         )}
       </div>
 
-      {/* the notebook peeking in right below the board (no goal / rules line any more), and opened */}
-      {notebook && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} title={notebookTitle} />}
-      {notebook && <NotebookOpen open={notesOpen} notes={notes} look={look} onClose={closeNotes} onShown={setNotesShown}
-                                 rules={rules} title={notebookTitle} onSettings={training ? null : () => setShowSettings(true)} />}
-      {/* no notebook: just a small note at the bottom that opens the notebook settings */}
-      {!notebook && (
-        <button onClick={() => setShowSettings(true)}
-                className="mx-auto mt-2 mb-1 text-xs font-sans font-semibold text-game-silver underline underline-offset-2">
-          {t('game.notebookOptions')}
-        </button>
+      {/* the notebook peeking in right below the board, and opened */}
+      {rules && <NotebookPeek ref={rollRef} bump={rollBump} hidden={notesShown} onOpen={openNotes} />}
+      {rules && <NotebookOpen open={notesOpen} look={look} onClose={closeNotes} onShown={setNotesShown} rules={rules} mark={lastRule} />}
+      {glow && !notesShown && (
+        <RuleGlow key={glow.id} cls={glow.rule} look={look} bookRef={rollRef} onDone={() => setGlow(null)} />
       )}
-      {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
+      {/* no notebook: its place says so */}
+      {!rules && (
+        <p className="mx-auto w-full max-w-md grow-[4] basis-0 min-h-[3rem] max-h-[9rem] px-6 flex items-center justify-center
+                      text-center text-sm font-sans font-semibold text-game-hint">
+          {t('game.noNotebook')}
+        </p>
+      )}
 
       {showRules && <RulesDialog onClose={() => setShowRules(false)} />}
       {won && (

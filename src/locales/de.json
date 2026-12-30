@@ -3,7 +3,7 @@
     "title": "Life of Colors"
   },
   "home": {
-    "description": "Das Ziel: 🟩 auf dem gold umrandeten Feld. Tippe auf ein Feld, um es zu verwandeln – oder auch nicht –, je nachdem, welche Farben drumherum sind. Die versteckten Regeln sind bei jedem Puzzle anders.",
+    "description": "Das Ziel: 🟩 auf dem gold umrandeten Feld. Tippe auf ein Feld, um es zu verwandeln – oder auch nicht –, je nachdem, welche Farben drumherum sind. Die Regeln sind bei jedem Puzzle anders.",
     "chooseLevel": "Wähle ein Level",
     "puzzleCount_one": "{{count}} Puzzle",
     "puzzleCount_other": "{{count}} Puzzles",
@@ -15,7 +15,7 @@
     "more": "Mehr"
   },
   "game": {
-    "notebookOptions": "Notizbuch-Optionen",
+    "noNotebook": "Dieses Puzzle musst du ohne Notizbuch lösen.",
     "retry": "Von vorn",
     "back": "Zurück",
     "home": "Start",
@@ -76,38 +76,25 @@
   "themes": {
     "halloween": {
       "tagline": "Halloween-Edition",
-      "description": "Das Ziel: 🍬 auf dem gold umrandeten Feld. Tippe auf ein Feld, um es zu verwandeln – oder auch nicht –, je nachdem, welche Dinge drumherum sind. Die versteckten Regeln sind bei jedem Puzzle anders.",
+      "description": "Das Ziel: 🍬 auf dem gold umrandeten Feld. Tippe auf ein Feld, um es zu verwandeln – oder auch nicht –, je nachdem, welche Dinge drumherum sind. Die Regeln sind bei jedem Puzzle anders.",
       "chooseLevel": "Wähle dein Grusel-Level",
       "winTitle": "Gewonnen! 🍬"
     },
     "sorcerer": {
-      "description": "Das Ziel: 👑 auf dem gold umrandeten Feld. Tippe auf ein Feld, um es zu verwandeln – oder auch nicht –, je nachdem, welche Dinge drumherum sind. Die geheimen Zauber sind bei jedem Puzzle anders.",
+      "description": "Das Ziel: 👑 auf dem gold umrandeten Feld. Tippe auf ein Feld, um es zu verwandeln – oder auch nicht –, je nachdem, welche Dinge drumherum sind. Die Zauber sind bei jedem Puzzle anders.",
       "chooseLevel": "Wähle dein Zauber-Level",
       "winTitle": "Gekrönt! 👑"
     }
   },
   "rules": {
     "title": "So funktioniert es",
-    "p1": "Jedes Puzzle hat versteckte Regeln, wie sich ein Feld beim Antippen verwandelt. Die Regeln beruhen auf den Farben der Nachbarfelder.",
-    "p2": "Verstehe die Regeln und schmiede einen Plan, wie du in das gold umrandete Feld das richtige Objekt zauberst.",
+    "p1": "Jedes Puzzle hat eigene Regeln, wie sich ein Feld beim Antippen verwandelt. Die Regeln beruhen auf den Farben der Nachbarfelder.",
+    "p2": "Im Notizbuch unter dem Puzzle stehen alle Regeln. Schau sie dir an und schmiede einen Plan, wie du in das gold umrandete Feld das richtige Objekt zauberst. Ein paar Puzzles musst du ohne Notizbuch lösen.",
     "p3": "Schaffst du es mit möglichst wenigen Zügen? Je weniger du brauchst, desto mehr Sterne gibt es.",
-    "p4": "Experimentiere einfach und starte jederzeit neu mit „{{retry}}“. Auch nach einem Erfolg kannst du es nochmal versuchen, um mit weniger Zügen mehr Sterne zu holen.",
+    "p4": "Probiere einfach aus und starte jederzeit neu mit „{{retry}}“. Auch nach einem Erfolg kannst du es nochmal versuchen, um mit weniger Zügen mehr Sterne zu holen.",
     "close": "Los geht's"
   },
-  "settings": {
-    "title": "Einstellungen",
-    "notebook": "Notizbuch",
-    "nbObservations": "Beobachtungen notieren",
-    "nbObservationsHint": "Das Notizbuch füllt sich mit jeder Regel, die du wirken siehst.",
-    "nbRules": "Alle Regeln zeigen",
-    "nbRulesHint": "Das Notizbuch zeigt von Anfang an alle Regeln des Puzzles.",
-    "nbOff": "Kein Notizbuch",
-    "nbOffHint": "Ohne Notizen spielen.",
-    "notSaved": "Einstellungen gelten nur für diesen Besuch, außer du erlaubst das Speichern deines Fortschritts.",
-    "close": "Schließen"
-  },
   "training": {
-    "notes": "Beobachtungen",
     "nothing": "keine farbigen Nachbarn",
     "rules": "Regeln",
     "atLeast": "{{count}} oder mehr"
@@ -156,7 +143,7 @@
     "goal": "Das Ziel: Lass ein {{goal}} auf dam gold umrandete Feld erscheinen.",
     "next": "Weiter",
     "start": "Los geht's!",
-    "notes": "Hier stehen die Regeln, die du schon beobachtet hast.",
+    "notes": "In diesem Notizbuch stehen alle Regeln des Puzzles.",
     "notesHint": "Schau nach und überlege, wie du also {{goal}} ins golden gerahmte Feld zaubern kannst."
   },
   "special": {

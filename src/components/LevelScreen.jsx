@@ -19,7 +19,8 @@ import { SIGN_FONT } from './TrainingGround.jsx'
 // Used for one castle (engine/castles.js): `state` = { stars, required, done }, shown as a bar
 // towards opening `next` (App opensNext: { one: name } or { count }, the castles
 // its paths lead to; null where none lead on). Empty test tubes fill the places the castle's
-// puzzles leave free (workshops.js placePuzzles); they cannot be tapped.
+// puzzles leave free (workshops.js placePuzzles); they cannot be tapped. The bottom row (the tower: the
+// table) holds the puzzles that are played without a notebook (instance.no_notebook).
 // Training castle (state.training): the puzzles are a path to follow in order (TrainingPath):
 // one bar per puzzle in the puzzle's colour (text dark or white, theme.js inkOn), one below the
 // other, joined by down arrows -- a big title ("Introduction", then "Day One" .. "Day Five") over
@@ -178,7 +179,7 @@ export default function LevelScreen({ title, next, state, pool, onPick, onBack, 
   // than its scene has places (workshops.js fitToScenes, App); the slice only guards that.
   if (!state.training) {
     const scene = workshopFor(state.castle)
-    const placed = placePuzzles(scene, pool.slice(0, scene.slots.length), isSpecial, state.castle)
+    const placed = placePuzzles(scene, pool.slice(0, scene.slots.length), state.castle)
     const stateOf = new Map(pool.map((inst, i) => [inst.id, states[i]]))
     return (
       <Workshop scene={scene} placed={placed} playStates={placed.map(({ inst }) => stateOf.get(inst.id))} isSpecial={isSpecial}

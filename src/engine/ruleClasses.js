@@ -1,12 +1,11 @@
-// A puzzle's full rule set, as the notebook shows it in the 'rules' setting (engine/progress.js
-// notebookMode). The factory exports `instance.rule_classes` (not hashed; schema/instance.schema.json):
+// A puzzle's full rule set, as the notebook shows it. The factory exports `instance.rule_classes` (not hashed; schema/instance.schema.json):
 // the rule written out by its neighborhood classes, each
 //   { O: [min, max], B: [min, max], G: [min, max], to }
 // = the allowed numbers of orange / blue / green neighbors (max null = no upper bound) and the
 // field's new state ('U' | 'O' | 'B' | 'G', 'X' = unchanged). The engine never reads it: it plays
 // rule.table. So the classes are trusted only when they match that table exactly (every count
 // triple in exactly one class, with the table's letter); otherwise ruleClasses returns null and
-// the notebook falls back to observations.
+// the puzzle is shown without a notebook (notebookRules).
 //
 // For reading, classes that say the same are then merged (mergeClasses): "1 crown -> troll" and
 // "2+ crowns -> troll" are shown as "1+ crowns -> troll". Display only; the catalog keeps the classes.
@@ -74,6 +73,18 @@ export function ruleClasses(inst) {
       for (let i = 0; i < x.length; i += 1) if (x[i] !== y[i]) return x[i] - y[i]
       return 0
     })
+}
+
+/** What the game screen's notebook shows: the puzzle's rules (ruleClasses), or null = no notebook at
+ *  all: the puzzles the factory marked with no_notebook, and old retired ones without usable classes. */
+export function notebookRules(inst) {
+  return inst?.no_notebook ? null : ruleClasses(inst)
+}
+
+/** The rule (of ruleClasses) that a move used, from the changed field's neighbors
+ *  counts = { O, B, G } (engine/training.js observation); null if none fits. */
+export function usedRule(rules, counts) {
+  return rules?.find((c) => COLORS.every((k) => inside(counts[k], c[k]))) ?? null
 }
 
 /** How a class's count of one color is written: null (none of it -- left out, as in an

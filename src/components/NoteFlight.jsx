@@ -5,7 +5,7 @@ import { palette } from '../theme.js'
 import { CELL, GAP, PAD, boardCanvasSize } from '../game/GameScene.js'
 import { flightSources, neighbourCells, noteCardPlace } from '../engine/training.js'
 
-// Training castle: the animation that takes a NEW rule observation down as a note.
+// Training castle: the animation when a move uses one of the notebook's rules for the first time.
 //   1. highlight  the tapped cell's neighbours light up strongly (and stay lit until  HIGHLIGHT_MS
 //                 the card has dropped into the notebook)
 //   2. circle     rings appear around every coloured neighbour and the changed cell   CIRCLE_MS
@@ -15,13 +15,13 @@ import { flightSources, neighbourCells, noteCardPlace } from '../engine/training
 //                 ("👻 👻 + 🕷️ → 🍬")                                                     FLY_MS
 //   4. show       the finished card stays for a moment                                SHOW_MS
 //   5. drop       the card moves down onto the notebook at the bottom of the screen
-//                 and shrinks into it; then onLanded() (the note is added to it)      DROP_MS
+//                 and shrinks into it; then onLanded() (the rule glows, RuleGlow)    DROP_MS
 // `phased` (default, every training puzzle): steps 2-3 run twice -- first only the coloured
 // neighbours are circled and fly into the card (the left side of the rule), then the changed cell
 // is circled and flies to the right side. phased=false moves everything at once.
 // Everything is drawn in a fixed layer above the page (pointer-events: none), so the board stays
 // playable. Positions come from the board's canvas (scaled to fit) and the notebook's button.
-// job = { id, obs, r, c, board } (board after the move); unmounting cancels the animation.
+// job = { id, obs, rule, r, c, board } (board after the move); unmounting cancels the animation.
 
 const HIGHLIGHT_MS = 500
 const CIRCLE_MS = 450

@@ -5,18 +5,17 @@ import { Emoji } from './Emoji.jsx'
 import { palette } from '../theme.js'
 import { NOTE_MAX_REPEAT as MAX_REPEAT } from '../engine/training.js'
 import { countLabel } from '../engine/ruleClasses.js'
-import { SettingsIcon } from './SettingsDialog.jsx'
 
-// Training castle: a notebook with every transformation the player has observed in this puzzle
-// (src/engine/training.js observation): the coloured neighbours of the changed cell -> its new
-// state, e.g. 👻 👻 + 🕷️ -> 🍬.
+// The notebook with all rules of the puzzle (engine/ruleClasses.js): the neighbours a rule needs ->
+// the field's new state, e.g. 👻 👻 + 🕷️ -> 🍬.
 //   NotebookPeek  the top of a closed spiral notebook right below the board (down to the screen
-//                 bottom), "Rule Observations" on its label. Always looks the same (nothing of the notes shows);
-//                 a tap opens the notebook. `bump` (a counter) makes it nod when a note lands on
-//                 it (components/NoteFlight.jsx drops each new note onto it).
+//                 bottom), "Rules" on its label; a tap opens the notebook. `bump` (a counter) makes it
+//                 nod when a note lands on it (training: components/NoteFlight.jsx).
 //   NotebookOpen  the open notebook: a page that slides up from the bottom of the screen with all
-//                 notes; a tap anywhere slides it down again.
-//   NoteCard      one note (a framed transformation), as in the notebook.
+//                 rules; a tap anywhere slides it down again.
+//   RuleCard      one rule, as in the notebook.
+//   NoteCard      what one move did, exactly as it was on the board (the note animation's card).
+//   RuleGlow      training: after a note landed, the notebook's rule for it glows over the cover.
 
 // Handwriting (the notebook's titles, the leaderboard, the end of the training path): Patrick Hand,
 // bundled with the app (@fontsource/patrick-hand, imported in main.jsx) -- never loaded from another
@@ -111,12 +110,12 @@ function Several({ state, label, look }) {
 /** One rule class of the full rule set (engine/ruleClasses.js), written like a note: the
  *  neighbors it needs (an exact number as that many objects, an at-least count as a stack of
  *  the object with "2+" on it) -> the new state. */
-export function RuleCard({ cls, look }) {
+export function RuleCard({ cls, look, className = '', style = null }) {
   const { t } = useTranslation()
   const groups = ['O', 'B', 'G'].map((s) => [s, countLabel(cls[s])]).filter(([, c]) => c !== null)
   return (
-    <span className="flex items-center gap-1 rounded-md border-2 px-1.5 py-1 text-[1.6rem] leading-none font-sans font-bold"
-          style={{ borderColor: palette.noteFrame, color: palette.noteInk }}>
+    <span className={`flex items-center gap-1 rounded-md border-2 px-1.5 py-1 text-[1.6rem] leading-none font-sans font-bold ${className}`}
+          style={{ borderColor: palette.noteFrame, color: palette.noteInk, ...style }}>
       {groups.length === 0
         ? <span className="px-0.5 opacity-80" title={t('training.nothing')} aria-label={t('training.nothing')} role="img">∅</span>
         : groups.map(([s, c], i) => (
@@ -137,7 +136,7 @@ export function RuleCard({ cls, look }) {
   )
 }
 
-/** One note: the transformation in a 2px frame, 1.6x the normal text (as in the notebook). */
+/** What a move did (the note animation's card, NoteFlight): the transformation in a 2px frame. */
 export const NoteCard = forwardRef(function NoteCard({ obs, look, className = '', style = null }, ref) {
   return (
     <span ref={ref} className={`flex items-center gap-1 rounded-md border-2 px-1.5 py-1 text-[1.6rem] leading-none
@@ -165,13 +164,12 @@ export function Spiral({ small = false }) {
   )
 }
 
-/** The top of the closed notebook, right below the board in training. It fills the free space
+/** The top of the closed notebook, right below the board. It fills the free space
  *  down to the screen bottom (between a minimum and a maximum height); the rest of the notebook
  *  is "below the screen". The ref is the button (the note animation drops new notes onto it). */
-// title: the label (default "Observations"; the full rule set says "Rules").
-export const NotebookPeek = forwardRef(function NotebookPeek({ onOpen, bump = 0, hidden = false, title: label = null }, ref) {
+export const NotebookPeek = forwardRef(function NotebookPeek({ onOpen, bump = 0, hidden = false }, ref) {
   const { t } = useTranslation()
-  const title = label ?? t('training.notes')
+  const title = t('training.rules')
   const labelRef = useRef(null)
   const [fit, setFit] = useState(1)   // label font scale (<= 1), so a long title still fits the cover
   const fitRef = useRef(1)
@@ -218,14 +216,37 @@ export const NotebookPeek = forwardRef(function NotebookPeek({ onOpen, bump = 0,
 const reducedMotion = () => typeof window !== 'undefined' &&
   Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
-/** The open notebook: a page sliding up from the bottom of the screen with every note.
+const GLOW_MS = 1900   // as long as index.css ruleGlow
+/** Training: the rule a move just used, as the notebook writes it ("1+" for the two trolls on the
+ *  board), rises out of the closed notebook, glows and sinks back. Covers only the notebook; takes
+ *  no taps. bookRef = the closed notebook's button. */
+export function RuleGlow({ cls, look, bookRef, onDone }) {
+  const [at, setAt] = useState(null)
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
+  useLayoutEffect(() => {
+    const r = bookRef.current?.getBoundingClientRect()
+    if (r) setAt({ x: r.left + r.width / 2, y: r.top - 6 })
+    const id = setTimeout(() => doneRef.current(), GLOW_MS)
+    return () => clearTimeout(id)
+  }, [bookRef])
+  if (!at) return null
+  return createPortal(
+    <div className="fixed z-30 pointer-events-none" style={{ left: at.x, top: at.y, transform: 'translateX(-50%)' }} aria-hidden="true">
+      <RuleCard cls={cls} look={look} className="rule-glow whitespace-nowrap"
+                style={{ background: palette.notePaper, borderColor: palette.noteHighlight, fontSize: '2rem', '--glow': palette.noteHighlight }} />
+    </div>,
+    document.body,
+  )
+}
+
+/** The open notebook: a page sliding up from the bottom of the screen with every rule.
  *  open: wanted open; a tap anywhere calls onClose (it then slides down). onShown(true | false):
- *  the page is on screen (from opening until it has slid down again). */
-// rules: instead of the notes, the puzzle's full rule set (engine/ruleClasses.js), with `title`.
-// onSettings (outside the training castle): a gear at the page's top right opens the settings.
-export default function NotebookOpen({ open, notes, look, onClose, onShown = () => {}, rules = null, title: label = null, onSettings = null }) {
+ *  the page is on screen (from opening until it has slid down again).
+ *  mark: key of a rule that lights up briefly when the notebook opens (training: the last new one). */
+export default function NotebookOpen({ open, look, onClose, onShown = () => {}, rules, mark = null }) {
   const { t } = useTranslation()
-  const title = label ?? t('training.notes')
+  const title = t('training.rules')
   const [shown, setShown] = useState(open)
   const pageRef = useRef(null)
   const backRef = useRef(null)
@@ -262,31 +283,17 @@ export default function NotebookOpen({ open, notes, look, onClose, onShown = () 
         {/* the page scrolls inside, so the spiral rings above it stay visible */}
         {/* bottom padding: about half a note's height stays free below the last row, above the
             phone's home-indicator area (safe-area inset; the app uses viewport-fit=cover) */}
-        {/* min height: even an empty notebook opens over at least a quarter of the screen */}
         <div className="pt-5 px-4 min-h-[25dvh] max-h-[75dvh] overflow-y-auto"
              style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-3xl mb-3" style={{ fontFamily: HANDWRITING }}>{title}</h2>
-            {onSettings && (
-              <button onClick={(e) => { e.stopPropagation(); onSettings() }}
-                      className="w-9 h-9 -mr-1 shrink-0 rounded-full flex items-center justify-center active:scale-90 transition-transform"
-                      style={{ color: palette.noteInk, opacity: 0.7 }}
-                      aria-haspopup="dialog" aria-label={t('settings.title')} title={t('settings.title')}>
-                <SettingsIcon />
-              </button>
-            )}
-          </div>
-          {rules && (
-            <ul className="flex flex-wrap items-start gap-1.5">
-              {rules.map((cls) => <li key={cls.key}><RuleCard cls={cls} look={look} /></li>)}
-            </ul>
-          )}
-          {/* no notes yet: just the empty page */}
-          {!rules && notes.length > 0 && (
-            <ul className="flex flex-wrap items-start gap-1.5">
-              {notes.map((obs) => <li key={obs.key}><NoteCard obs={obs} look={look} /></li>)}
-            </ul>
-          )}
+          <h2 className="text-3xl mb-3" style={{ fontFamily: HANDWRITING }}>{title}</h2>
+          <ul className="flex flex-wrap items-start gap-1.5">
+            {rules.map((cls) => (
+              <li key={cls.key}>
+                <RuleCard cls={cls} look={look} className={cls.key === mark ? 'rule-mark' : ''}
+                          style={cls.key === mark ? { '--mark': palette.noteHighlight } : null} />
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>,

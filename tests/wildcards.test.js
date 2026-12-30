@@ -39,6 +39,9 @@ test('the challenge falls back to the hardest puzzle without special cells', () 
   assert.equal(wildcardPuzzle([{}, { pool }], { level: 1, puzzle: 'a' }).id, 'a')
   assert.equal(wildcardPuzzle([{}, { pool }], { level: 1, puzzle: 'gone' }).id, 'b')
   assert.equal(wildcardPuzzle([{}, { pool: [] }], { level: 1, puzzle: 'a' }), null)
+  // never a puzzle without a notebook
+  const marked = pool.map((p) => (p.id === 'b' ? { ...p, no_notebook: true } : p))
+  assert.notEqual(wildcardPuzzle([{}, { pool: marked }], { level: 1, puzzle: 'gone' }).id, 'b')
 })
 
 test('opened places are open but not done; the places above them still need their stars', () => {

@@ -4,13 +4,12 @@
 //   * at the start, the goal object blinking in the gold-framed goal cell for INTRO_MS, with a
 //     pointing hand next to it;
 //   * on hover, the neighbours of the cell under the pointer slightly brighter (neighbourCells).
-// The game screen (components/GameScreen.jsx, components/TrainingNotes.jsx) keeps a notebook of
-// every transformation the player has observed: the coloured neighbours of a changed cell -> its
-// new state (observation). Its top peeks in at the bottom of the screen; it opens when tapped. A move that
-// shows a NEW transformation plays the note animation (components/NoteFlight.jsx): the neighbours
-// light up, the neighbour objects and the changed cell are circled, fly into a note card that
-// forms the rule (flightSources), and the card drops into the notebook. A move that repeats
-// a noted transformation shows nothing.
+// The notebook (components/TrainingNotes.jsx) holds all rules of the puzzle, as everywhere. A move that
+// uses a rule for the FIRST time shows that it is one of them (components/NoteFlight.jsx): the
+// neighbours light up, the neighbour objects and the changed cell are circled, fly into a note card
+// that forms what happened (observation, flightSources), the card drops into the notebook, and the
+// notebook's own rule for it glows above the cover for a moment (components/TrainingNotes.jsx RuleGlow).
+// A move that uses a rule again shows nothing.
 
 import { TABLE_ORDER } from './engine.js'
 
@@ -85,13 +84,6 @@ export function noteCardPlace(hood, card, board, gap = 6, snug = false) {
 export function observation(rule, result) {
   const [O, B, G] = TABLE_ORDER[rule]
   return { key: `${rule}:${result}`, counts: { O, B, G }, result }
-}
-
-/** notes (array of observations) after observing `obs`: appended if new, unchanged otherwise.
- *  Returns { notes, isNew }. */
-export function addObservation(notes, obs) {
-  if (notes.some((n) => n.key === obs.key)) return { notes, isNew: false }
-  return { notes: [...notes, obs], isNew: true }
 }
 
 /** The objects that fly into the note card of a move on (r, c): every coloured neighbour and the

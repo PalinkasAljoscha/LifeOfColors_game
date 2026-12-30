@@ -13,8 +13,8 @@ import { palette } from '../theme.js'
 //   2. hood     the example field's neighbours glow inside a frame around its neighbourhood:
 //               "The neighbours of a field decide how it transforms."
 //   3. goal     a ring around the gold-framed goal field: "To win, get a <goal object> there."
-//   4. notes    a ring around the closed notebook below the board: observed rules are noted
-//               there; then a hint (light bulb, lighter text): read them to find a way to the goal.
+//   4. notes    a ring around the closed notebook below the board: all rules of the puzzle are
+//               in it; then a hint (light bulb, lighter text): read them to find a way to the goal.
 // "Next" (or a tap on the board) goes on; after the last one onDone() and the puzzle starts.
 // GameScreen blocks the board while this runs (taps on the board only go to the next step).
 const STEPS = ['tap', 'hood', 'goal', 'notes']

@@ -42,7 +42,7 @@ src/
   components/             HomeScreen + CastleMap (map), LevelScreen + Workshop (a place), GameScreen + Board,
                           TrainingGround / TrainingIntro / TrainingNotes / NoteFlight (training),
                           WinCelebration, SpecialOverlays, WildcardCard / WildcardScroll,
-                          ConsentBanner, HistoryDialog, RulesDialog, SettingsDialog, LeaderboardDialog
+                          ConsentBanner, HistoryDialog, RulesDialog, LeaderboardDialog
   components/map*.js      map layout (relax), path paving (pathStones), clearing / give-way (placeFlat, giveWay),
                           first-visit guide (guideLayout)
   sites.js                which place is which kind of site; site names; landscape parsing
@@ -106,7 +106,7 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
 - **Saved progress** — `engine/progress.js` is the ONLY code touching browser storage:
   `loc-storage-consent` (the opt-in answer) and, only while that is `granted`, `loc-progress-v1`
   (`{v:2, p:{id: 't'|0..5}, c:{castle: stars}, h:[ids, newest first, max 20], w:[opened places],
-  s:{nb: notebook setting}, l:{k: leaderboard row key, n: name}}`).
+  l:{k: leaderboard row key, n: name}}`).
   Nothing is stored before the player says yes (ConsentBanner); "No thanks" deletes saved progress;
   without consent progress lives in memory for the visit. Progress is never sent anywhere. Every
   storage access is try/catch — blocked storage must never break the game. Any new stored field
@@ -189,7 +189,10 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
     `(n − 1) mod 6` of hut, cupboard, lab, tower, study, crypt. Flat pictures in the app's navy and
     palette; each puzzle is a potion in its `name_color` — test tube = base puzzle, round-bottomed
     flask = special puzzle; solved = copper medal with the best stars; opened = unstoppered;
-    untouched = stoppered; unused slots show empty tubes. Potion details come from the puzzle id
+    untouched = stoppered; unused slots show empty tubes. The bottom row (`scene.bottom` last slots; the
+    tower: the whole table) holds exactly the puzzles without a notebook (`instance.no_notebook`, picked by the
+    factory, `BOTTOM_SLOTS` in its `no_notebook.py` -- change both together; no other mark, user decision
+    2026-12-30); `placePuzzles`; special puzzles may lie on the table. Potion details come from the puzzle id
     (`potionLook`, seeded). Picking: the potion lifts and unstoppers, the puzzle opens after
     `PICK_MS`. Header: a copper plate with the place's stars and a bar towards `UNLOCK_STARS`; the
     bar explains itself in a bubble (`castles.starsNeeded*` / `nextOpen*`). The crypt shows the
@@ -208,23 +211,22 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
   - *Training intro* (`TrainingIntro.jsx`, training puzzle 1 only): four speech bubbles (tap a
     field, the neighborhood decides, the goal, the notebook); the board takes no moves until the
     last one. Not repeated on Retry.
-  - *Training notes* (`NoteFlight.jsx`, `TrainingNotes.jsx`): a new rule observation is circled
-    and flies into a note card that drops into the notebook (phased: neighbors first, then the
-    changed field). The card never covers the tapped field's neighborhood (`noteCardPlace`). The
-    board takes no taps while a note flies.
-  - *Notebook in other places*: by the setting (`notebookMode`, below): `observations` (default) =
-    the same notebook at the bottom of the screen, every observation noted silently, no note
-    animation; `rules` = the notebook ("Rules", `training.rules`) shows the puzzle's full rule set
-    from its `rule_classes` (`engine/ruleClasses.js`: trusted only when they match `rule.table`,
-    else the puzzle falls back to `observations`; classes that say the same are merged for display,
-    `mergeClasses`: 1 and 2+ -> 1+, never with "none of it" and never to a closed range like 1–2;
-    an exact count as that many objects, an at-least count as
-    the object stacked three times with a "2+" tag; unchanged classes are left out); `off` = no notebook, the board takes the space and a small "Notebook options" link
-    (`game.notebookOptions`) at the bottom opens the settings. The
-    training castle always keeps its notebook and note animation, whatever the setting. The notebook's colors follow the 📓
-    emoji (dark cover `bookCover`, muted grey label `bookLabel`, dim rings), low contrast next to the board;
-    the closed notebook is small (30 % below its former size), in training too.
-    The open notebook always covers at least a quarter of the screen, even when empty.
+  - *Notebook* (`TrainingNotes.jsx`; user decision 2026-12-30, no setting any more): every puzzle's notebook
+    ("Rules", `training.rules`) always shows its full rule set, in training too, from its `rule_classes`
+    (`engine/ruleClasses.js`: trusted only when they match `rule.table`; classes that say the same are merged
+    for display, `mergeClasses`: 1 and 2+ -> 1+, never with "none of it" and never to a closed range like
+    1–2; an exact count as that many objects, an at-least count as the object stacked three times with a
+    "2+" tag; unchanged classes are left out). Exception: puzzles with `no_notebook` (and old retired ones
+    without usable classes) have no notebook and nothing is noted; a grey line in its place says so
+    (`game.noNotebook`). The notebook's colors follow the 📓 emoji (dark cover `bookCover`, muted grey
+    label `bookLabel`, dim rings), low contrast next to the board; the closed notebook is small. The open
+    notebook always covers at least a quarter of the screen.
+  - *Training notes* (`NoteFlight.jsx`, `TrainingNotes.jsx` `RuleGlow`; training only): the first time a move
+    uses a rule, what happened is circled and flies into a note card that drops into the notebook (phased:
+    neighbors first, then the changed field); then the notebook's own rule for it (e.g. "1+") rises over the
+    closed notebook, glows and sinks back (1.9 s). Opened afterwards, the notebook lights that rule up
+    briefly. Not repeated after Retry. The card never covers the tapped field's neighborhood
+    (`noteCardPlace`). The board takes no taps while a note flies, but does during the glow.
   - *Win* (`WinCelebration.jsx`, mode from `winMode`): `stars` = rising, evaporating stars;
     `full` (5 stars) adds twinkling colored stars; `text` (training or reduced motion) = result box
     only. When a win reaches `UNLOCK_STARS` and opens a locked place, a copper plate comes down on
@@ -247,14 +249,9 @@ tests/                    unit tests; vectors.json = golden engine vectors (GENE
   screen (only once the server answers: `leaderboardReachable`). The board offers itself only when the map shows, only without a row, with a top-10 rank, after
   `OFFER_EVERY` (5) solves since the last offer, with a better rank than then, at most `MAX_OFFERS`
   (3) a visit; counters in memory only (`progress.solvesThisVisit`).
-- **Settings** (`SettingsDialog.jsx`, the gear between history and info on the home screen, and a
-  gear at the top right of the open notebook outside the training castle): the notebook outside
-  the training castle -- `observations` | `rules` | `off` (`progress.NOTEBOOK_MODES`). A change
-  applies at once, also in an open puzzle (switched off: the notebook closes). Saved in progress `s` (`{nb: mode}`, only
-  when not the default) with the same opt-in; otherwise kept for the visit (the dialog says so).
 - **Wildcards** (`wildcards.js`) — a way up for strong players. One locked place on map rows 3, 6,
   8 and 9 (levels 6, 15, 22, 24) carries a wildcard with a fixed challenge puzzle (falls back to the
-  place's hardest non-special puzzle if an export moves it). The card on the map (shiny gold, gliding smoothly round its spot on a flat ellipse -- far to the sides,
+  place's hardest non-special puzzle if an export moves it; never one without a notebook). The card on the map (shiny gold, gliding smoothly round its spot on a flat ellipse -- far to the sides,
   a little up and down; still with reduced motion) opens the wildcard scroll. Tapping such a locked place shows the
   usual bubble plus `castles.lockedWildcard` and a card that opens the scroll too; that bubble sits
   lower, covering the map's card. A 5-star win (`WILDCARD_STARS`) opens that place and every place on a lower row; opened

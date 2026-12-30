@@ -1,7 +1,7 @@
 # Life of Colors
 
 A logic puzzle with secret rules. When you tap a field, its new color depends on the colors of its
-neighbors. Every puzzle has its own hidden rules: work them out and bring the winning object onto
+neighbors. Every puzzle has its own rules, written in its notebook: study them and bring the winning object onto
 the gold-framed field in as few moves as possible. The game is called **Life of Colors** in every
 language and uses the sorcerer theme.
 
@@ -95,6 +95,9 @@ The factory ships an order, not levels: `difficulty_ranking`, the training puzzl
   with a path into it has collected `UNLOCK_STARS` (20) stars.
 - **Wildcards** (`src/wildcards.js`): a few locked places offer a challenge puzzle; solving it with
   5 stars opens that place and every place on a lower map row.
+- **Puzzles without a notebook** (about 20 %, `no_notebook` in the catalog, picked by the factory's
+  `no_notebook.py`): the bottom row of every place's workshop, in the tower everything on the table.
+  `npm test` checks that the catalog fills exactly these spots.
 - Each place has its own look and name (`src/sites.js`; forest hut, tavern, manor, castle, wizard's
   tower, windmill, yurt and forest lodge in a loop), and its puzzles are potions in a workshop scene
   (`src/workshops.js`, `src/components/Workshop.jsx`).

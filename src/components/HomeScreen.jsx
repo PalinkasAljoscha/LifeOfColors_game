@@ -9,7 +9,6 @@ import CastleMap from './CastleMap.jsx'
 import WildcardScroll from './WildcardScroll.jsx'
 import RulesDialog from './RulesDialog.jsx'
 import HistoryDialog, { HistoryIcon } from './HistoryDialog.jsx'
-import SettingsDialog, { SettingsIcon } from './SettingsDialog.jsx'
 import { ConsentBannerSpacer, ConsentDialog } from './ConsentBanner.jsx'
 import { useProgress } from '../hooks/useProgress.js'
 import { hasActivity, allCastleStars, leaderboardRow, setLeaderboardRow, solvesThisVisit } from '../engine/progress.js'
@@ -54,7 +53,6 @@ export default function HomeScreen({ castleStates, graph, review = false, error,
   const { t, i18n } = useTranslation()
   const [showRules, setShowRules] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
-  const [showSettings, setShowSettings] = useState(false)
   const [showConsent, setShowConsent] = useState(false)
   const [showWildcards, setShowWildcards] = useState(false)
   const [board, setBoard] = useState(null)     // the leaderboard pop-up: null | { offer }
@@ -138,16 +136,6 @@ export default function HomeScreen({ castleStates, graph, review = false, error,
               </button>
             )}
             <button
-              onClick={() => setShowSettings(true)}
-              className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 rounded-full bg-game-panel border-2 border-white/15 text-game-score flex items-center
-                         justify-center active:scale-90 transition-transform"
-              aria-haspopup="dialog"
-              aria-label={t('settings.title')}
-              title={t('settings.title')}
-            >
-              <SettingsIcon />
-            </button>
-            <button
               onClick={() => setShowRules(true)}
               className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 rounded-full bg-game-panel border-2 border-white/15 text-lg font-black text-game-score
                          active:scale-90 transition-transform"
@@ -189,7 +177,6 @@ export default function HomeScreen({ castleStates, graph, review = false, error,
           <HistoryDialog recent={recent()} onPlay={(inst) => { setShowHistory(false); onPlayRecent(inst) }}
                          onClose={() => setShowHistory(false)} />
         )}
-        {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
         {showConsent && <ConsentDialog onClose={() => setShowConsent(false)} />}
         {showWildcards && wildcards.length > 0 && (
           <WildcardScroll wildcards={wildcards} onClose={() => setShowWildcards(false)}

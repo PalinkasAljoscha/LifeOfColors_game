@@ -131,20 +131,29 @@ body {
 }
 .book-bump { animation: bookBump 420ms ease-out; }
 
-/* Training castle notebook (components/TrainingNotes.jsx): a highlighted note flashes. */
-@keyframes noteFlash {
-  0%   { transform: scale(1); }
-  35%  { transform: scale(1.12); }
-  100% { transform: scale(1); }
+/* Training (components/TrainingNotes.jsx): the notebook's rule for what just happened rises out of the
+   closed notebook, glows and sinks back (RuleGlow, GLOW_MS); in the open notebook it lights up briefly. */
+@keyframes ruleGlow {
+  0%   { transform: translateY(24px) scale(0.5); opacity: 0; box-shadow: 0 0 0 var(--glow); }
+  18%  { transform: translateY(0) scale(1.1);    opacity: 1; box-shadow: 0 0 26px 6px var(--glow); }
+  32%  { transform: translateY(0) scale(1);      box-shadow: 0 0 12px 2px var(--glow); }
+  52%  { box-shadow: 0 0 26px 6px var(--glow); }
+  80%  { transform: translateY(0) scale(1);      opacity: 1; box-shadow: 0 0 12px 2px var(--glow); }
+  100% { transform: translateY(24px) scale(0.5); opacity: 0; box-shadow: 0 0 0 var(--glow); }
 }
-.note-flash { animation: noteFlash 520ms ease-out; }
+.rule-glow { animation: ruleGlow 1900ms ease-in-out both; }
+@keyframes ruleMark {
+  0%, 45% { background: var(--mark); }
+  100%    { background: transparent; }
+}
+.rule-mark { animation: ruleMark 1800ms ease-out 200ms both; }
 /* Training intro (components/TrainingIntro.jsx): the rings / frame around what a bubble explains. */
 @keyframes introPulse {
   0%, 100% { transform: scale(1);    opacity: 1; }
   50%      { transform: scale(1.05); opacity: 0.7; }
 }
 .intro-pulse { animation: introPulse 1100ms ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .note-flash, .book-bump, .intro-pulse { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rule-glow, .rule-mark, .book-bump, .intro-pulse { animation: none; } }
 
 /* ── Themes (src/themes.js) ── */
 /* The theme's mouse cursor everywhere, also over buttons and the board canvas. */

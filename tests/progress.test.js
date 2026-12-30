@@ -180,31 +180,14 @@ test('hasActivity: false on a first visit, true once anything was played or save
   assert.equal(hasActivity(), true)
 })
 
-test('notebook setting: default, kept for the visit, saved only with consent', async () => {
-  const { notebookMode, setNotebookMode, NOTEBOOK_DEFAULT } = await import('../src/engine/progress.js')
-  assert.equal(notebookMode(), NOTEBOOK_DEFAULT)
-  setNotebookMode('rules')
-  assert.equal(notebookMode(), 'rules')
-  assert.equal(store.map.size, 0)                              // nothing stored before opting in
-  setStorageConsent(CONSENT_GRANTED)
-  assert.deepEqual(JSON.parse(store.getItem(PROGRESS_KEY)).s, { nb: 'rules' })
-  setNotebookMode(NOTEBOOK_DEFAULT)
-  assert.equal(JSON.parse(store.getItem(PROGRESS_KEY)).s, undefined)   // default: not written
-  assert.throws(() => setNotebookMode('loud'))
-})
-
-test('notebook setting comes back in the next visit; unknown values are ignored', async () => {
-  const { notebookMode, NOTEBOOK_DEFAULT } = await import('../src/engine/progress.js')
+test('the former notebook setting in saved progress is ignored and dropped, the rest stays', () => {
   const saved = fakeStorage({ [STORAGE_CONSENT_KEY]: CONSENT_GRANTED,
-    [PROGRESS_KEY]: JSON.stringify({ v: 2, p: {}, c: {}, s: { nb: 'off' } }) })
+    [PROGRESS_KEY]: JSON.stringify({ v: 2, p: { loc_a: 4 }, c: { 3: 12 }, h: ['loc_a'], w: [5], s: { nb: 'off' } }) })
   resetProgressForTests()
   initProgress(saved)
-  assert.equal(notebookMode(), 'off')
-  const odd = fakeStorage({ [STORAGE_CONSENT_KEY]: CONSENT_GRANTED,
-    [PROGRESS_KEY]: JSON.stringify({ v: 2, p: {}, c: {}, s: { nb: 'loud' } }) })
-  resetProgressForTests()
-  initProgress(odd)
-  assert.equal(notebookMode(), NOTEBOOK_DEFAULT)
+  assert.equal(bestStars('loc_a'), 4)
+  assert.equal(castleStars(3), 12)
+  assert.deepEqual(JSON.parse(saved.getItem(PROGRESS_KEY)), { v: 2, p: { loc_a: 4 }, c: { 3: 12 }, h: ['loc_a'], w: [5] })
 })
 
 test('leaderboard row: kept for the visit, saved only with consent; solves counted, never stored', async () => {

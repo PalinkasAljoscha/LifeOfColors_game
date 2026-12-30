@@ -276,6 +276,10 @@
       "minimum": 1,
       "description": "Optional, not hashed (since 2026-11-14). The castle (level-graph node 1..count-1) of a live ranked, non-training instance, set by the factory (site_bins.py) and sticky: a puzzle keeps its site when puzzles are added. Either every live ranked non-training instance of a catalog has one or none does (then the app cuts the ranking into near-equal castles). Absent on training and retired instances."
     },
+    "no_notebook": {
+      "type": "boolean",
+      "description": "Optional, not hashed (since 2026-12-30). true = the app shows this puzzle without a notebook (neither its rules nor notes) and puts it into the bottom row (the tower: on the table) of its place's workshop. Picked by the factory (no_notebook.py): per site exactly as many as the scene's bottom row holds (src/workshops.js `bottom`), never training or wildcard puzzles. Absent = with notebook; absent on training and retired instances."
+    },
     "start_cell_required": {
       "type": [
         "boolean",

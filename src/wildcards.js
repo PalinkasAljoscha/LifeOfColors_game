@@ -39,10 +39,11 @@ export function wildcardOpens(graph, level) {
 }
 
 /** The challenge of a wildcard: its configured puzzle if it is still in the wildcard's place, else
- *  the place's hardest puzzle without special cells, else its hardest; null if the place is empty.
+ *  the place's hardest puzzle without special cells, else its hardest; never one without a
+ *  notebook; null if there is none.
  *  castles = [{ castle, pool }] (pools in ranking order). */
 export function wildcardPuzzle(castles, entry) {
-  const pool = castles[entry.level]?.pool ?? []
+  const pool = (castles[entry.level]?.pool ?? []).filter((inst) => !inst.no_notebook)
   if (!pool.length) return null
   return pool.find((inst) => inst.id === entry.puzzle)
     ?? [...pool].reverse().find((inst) => !special(inst))

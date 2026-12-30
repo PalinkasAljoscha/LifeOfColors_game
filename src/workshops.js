@@ -8,6 +8,9 @@
 //
 // A scene:
 //   key       the picture's file name
+//   bottom    how many of the slots, the last ones, are the scene's bottom row (the tower: the table):
+//             there, and only there, stand the puzzles without a notebook (instance.no_notebook).
+//             Shared with the factory (no_notebook.py BOTTOM_SLOTS), which picks as many per place
 //   rail      colour (a key of src/theme.js) of the rack rail in front of the standing potions
 //   slots     [x, y, rot] per potion, in filling order. Standing (rot 0): x, y = the bottom centre.
 //             Lying (|rot| > 30, the tower's table): x, y = the middle, rot = the tilt in degrees.
@@ -27,7 +30,7 @@ export const WORKSHOP_HEIGHT = 844
 
 export const WORKSHOPS = [
   {
-    key: 'hut', rail: 'castleGate',
+    key: 'hut', bottom: 6, rail: 'castleGate',
     tilt: 8, jitter: 4, floating: false,
     banner: null,
     rails: [{x:16,y:250,w:358,h:7,a:-1.3,cx:195,cy:264},{x:16,y:358,w:358,h:7,a:1.1,cx:195,cy:372},{x:16,y:466,w:358,h:7,a:-0.8,cx:195,cy:480},{x:16,y:574,w:358,h:7,a:1.4,cx:195,cy:588},{x:126,y:707,w:262,h:7}],
@@ -41,7 +44,7 @@ export const WORKSHOPS = [
     ],
   },
   {
-    key: 'cupboard', rail: 'castleGate',
+    key: 'cupboard', bottom: 7, rail: 'castleGate',
     tilt: 7, jitter: 4, floating: false,
     banner: null,
     rails: [{x:24,y:278,w:342,h:7},{x:24,y:394,w:342,h:7},{x:24,y:510,w:342,h:7},{x:24,y:626,w:342,h:7},{x:24,y:742,w:342,h:7}],
@@ -55,7 +58,7 @@ export const WORKSHOPS = [
     ],
   },
   {
-    key: 'lab', rail: 'castleLockedRoof',
+    key: 'lab', bottom: 7, rail: 'castleLockedRoof',
     tilt: 7, jitter: 4, floating: false,
     banner: null,
     rails: [{arc:true,x0:18,x1:372,y:261,rise:30},{arc:true,x0:18,x1:372,y:371,rise:30},{arc:true,x0:18,x1:372,y:481,rise:30},{arc:true,x0:18,x1:372,y:591,rise:30},{arc:true,x0:18,x1:372,y:701,rise:30}],
@@ -69,7 +72,7 @@ export const WORKSHOPS = [
     ],
   },
   {
-    key: 'tower', rail: 'castleGate',
+    key: 'tower', bottom: 13, rail: 'castleGate',
     tilt: 7, jitter: 4, floating: false,
     banner: null,
     rails: [{x:20,y:426,w:350,h:7},{x:20,y:522,w:350,h:7},{x:20,y:618,w:350,h:7}],
@@ -90,7 +93,7 @@ export const WORKSHOPS = [
     ],
   },
   {
-    key: 'study', rail: 'castleGate',
+    key: 'study', bottom: 4, rail: 'castleGate',
     tilt: 13, jitter: 0, floating: true,
     banner: null,
     rails: [],
@@ -104,7 +107,7 @@ export const WORKSHOPS = [
     ],
   },
   {
-    key: 'crypt', rail: 'castleGate',
+    key: 'crypt', bottom: 5, rail: 'castleGate',
     tilt: 4, jitter: 4, floating: false,
     banner: {x:195,y:167,size:21,maxW:320},
     rails: [],
@@ -144,17 +147,20 @@ export function fitToScenes(castles) {
 
 export const isLying = (slot) => Math.abs(slot[2]) > 30
 
-/** Which `n` of the scene's slots hold puzzles, in slot order: spread over the whole scene (the
- *  slots cut into n runs of nearly equal length, one slot picked at random in each), so a castle
+/** The scene's bottom row (the tower: its table): the slots of the puzzles without a notebook. */
+export const bottomSlots = (scene) => scene.slots.slice(scene.slots.length - scene.bottom)
+
+/** Which `n` of `slots` (default: all of the scene's) hold puzzles, in slot order: spread over all of
+ *  them (cut into n runs of nearly equal length, one slot picked at random in each), so a castle
  *  with fewer puzzles than places shows gaps here and there, not one full and one empty shelf.
  *  `seed` (the castle number) makes the pick the same on every visit. */
-export function spreadSlots(scene, n, seed = 0) {
-  const total = scene.slots.length
-  if (n >= total) return scene.slots.slice()
+export function spreadSlots(scene, n, seed = 0, slots = scene.slots) {
+  const total = slots.length
+  if (n >= total) return slots.slice()
   const rnd = seededRandom(`${scene.key}:${seed}`)
   return Array.from({ length: n }, (_, k) => {
     const lo = Math.floor((k * total) / n), hi = Math.floor(((k + 1) * total) / n)
-    return scene.slots[lo + Math.floor(rnd() * (hi - lo))]
+    return slots[lo + Math.floor(rnd() * (hi - lo))]
   })
 }
 
@@ -164,26 +170,20 @@ export function emptySlots(scene, placed) {
   return scene.slots.filter((slot) => !used.has(slot))
 }
 
-/** Which puzzle goes into which slot: [{ inst, slot }] in pool order, or null when the scene has
- *  too few slots (the caller then falls back to the plain tile grid). Puzzles take the slots
- *  spreadSlots picks, in order; only where a scene has lying slots, special puzzles (round flasks)
- *  get standing ones first, so a flask lies down only when there are more specials than standing
- *  slots. */
-export function placePuzzles(scene, pool, isSpecial, seed = 0) {
+/** Which puzzle goes into which slot: [{ inst, slot }] in slot order, or null when the scene has
+ *  too few slots. The puzzles without a notebook (instance.no_notebook) take the bottom row
+ *  (bottomSlots), all others the rows above it, both in pool order (easiest first). If they do not
+ *  fit like that (a catalog from before these puzzles, or one that does not match the scenes), all
+ *  puzzles spread over the whole scene, those without a notebook last. */
+export function placePuzzles(scene, pool, seed = 0) {
   if (pool.length > scene.slots.length) return null
-  const used = spreadSlots(scene, pool.length, seed)
-  if (!used.some(isLying)) return pool.map((inst, k) => ({ inst, slot: used[k] }))
-  const standing = used.filter((s) => !isLying(s))
-  const lying = used.filter(isLying)
-  const specials = pool.filter(isSpecial).length
-  let baseStanding = Math.max(0, standing.length - specials)   // standing slots left for test tubes
-  let s = 0, l = 0
-  return pool.map((inst) => {
-    const special = isSpecial(inst)
-    const stand = s < standing.length && (special || baseStanding > 0 || l >= lying.length)
-    if (stand && !special) baseStanding--
-    return { inst, slot: stand ? standing[s++] : lying[l++] }
-  })
+  const without = pool.filter((inst) => inst.no_notebook)
+  const others = pool.filter((inst) => !inst.no_notebook)
+  const above = scene.slots.slice(0, scene.slots.length - scene.bottom)
+  const slots = without.length <= scene.bottom && others.length <= above.length
+    ? [...spreadSlots(scene, others.length, seed, above), ...spreadSlots(scene, without.length, seed, bottomSlots(scene))]
+    : spreadSlots(scene, pool.length, seed)
+  return [...others, ...without].map((inst, k) => ({ inst, slot: slots[k] }))
 }
 
 /** Random numbers in [0, 1) that depend only on `text` (a puzzle id): the same potion looks the
